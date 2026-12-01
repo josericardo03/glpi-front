@@ -28,6 +28,7 @@ export const TETO_PAGINA = {
   chamados: 200,
   triagem: 200,
   usuarios: 200,
+  solicitantes: 200,
   ativos: 200,
   artigos: 100,
   aprovacoes: 100,

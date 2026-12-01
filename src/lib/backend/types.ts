@@ -1,6 +1,6 @@
 /** Formato bruto (snake_case) das linhas retornadas pela API NestJS/Prisma. */
 
-export type PerfilApi = 'ADMIN' | 'GESTOR' | 'TECNICO' | 'SOLICITANTE';
+export type PerfilApi = 'ADMIN' | 'GESTOR' | 'TECNICO' | 'CRIADOR';
 
 export interface ApiTenantResumo {
   id: number;
@@ -67,10 +67,29 @@ export interface ApiGrupo {
   status: string;
 }
 
+export interface ApiSolicitante {
+  id: number;
+  tipo: 'EXTERNO' | 'INTERNO' | 'INTERNO_SEM_CADASTRO';
+  nome: string;
+  cpf: string | null;
+  email: string | null;
+  id_departamento: number | null;
+  departamento?: ApiRef | null;
+  status: 'ATIVO' | 'INATIVO';
+  origem: 'MANUAL' | 'AD';
+}
+
 export interface ApiChamado {
   id: number;
   id_cliente: number;
-  id_solicitante: number;
+  /** Usuário que abriu o chamado. */
+  id_criador: number;
+  /** Pessoa atendida; `null` em chamados antigos ou vindos de e-mail sem cadastro. */
+  id_solicitante: number | null;
+  redmine_numero?: number | null;
+  /** O usuário logado pode assumir: integrante do grupo responsável (ou sem grupo). */
+  pode_assumir?: boolean;
+  redmine_url?: string | null;
   id_tecnico_atribuido: number | null;
   id_grupo_responsavel: number | null;
   id_categoria: number;
@@ -90,7 +109,9 @@ export interface ApiChamado {
   tempo_acumulado_pausa_s: number;
   sla_vencido: boolean;
   /** Listagens (`/chamados`, `/triagem`, resumo do dashboard) já trazem os nomes. */
-  solicitante?: ApiRef | null;
+  criador?: ApiRef | null;
+  /** O detalhe do chamado traz também e-mail e setor. */
+  solicitante?: (ApiRef & { tipo: ApiSolicitante['tipo']; email?: string | null; departamento?: { nome: string } | null }) | null;
   tecnico?: ApiRef | null;
   grupo?: ApiRef | null;
   categoria?: (ApiRef & { nome_pai: string | null }) | null;
@@ -171,6 +192,7 @@ export interface ApiVinculoItil {
 }
 
 export interface ApiChamadoDetalhe extends ApiChamado {
+  redmine_link?: string | null;
   comentarios_chamados: ApiComentario[];
   anexos_chamados: ApiAnexo[];
   ativos: { id: number; nome: string; codigo_patrimonio: string; tipo: string }[];

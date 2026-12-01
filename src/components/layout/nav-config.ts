@@ -5,6 +5,7 @@ import {
   Bug,
   Building2,
   CheckSquare,
+  Contact,
   FolderTree,
   GitPullRequestArrow,
   History,
@@ -39,6 +40,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
       { label: 'Chamados', href: '/chamados', icon: Ticket },
+      { label: 'Solicitantes', href: '/solicitantes', icon: Contact },
       { label: 'Aprovações', href: '/aprovacoes', icon: CheckSquare },
       { label: 'Problemas', href: '/problemas', icon: Bug, roles: ['TECNICO'] },
       { label: 'Mudanças', href: '/mudancas', icon: GitPullRequestArrow, roles: ['TECNICO'] },
@@ -73,7 +75,7 @@ export const NAV_SECTIONS: NavSection[] = [
 /** `roles`: exige um dos perfis; `somente`: exibe apenas para estes perfis (sem herança de hierarquia). */
 export const TOP_LINKS: { label: string; href: string; roles?: Papel[]; somente?: Papel[] }[] = [
   { label: 'Fila Global', href: '/chamados', roles: ['TECNICO'] },
-  { label: 'Meus Chamados', href: '/chamados', somente: ['SOLICITANTE'] },
+  { label: 'Meus Chamados', href: '/chamados', somente: ['CRIADOR'] },
   { label: 'Triagem', href: '/chamados/triagem', roles: ['TECNICO'] },
   { label: 'Aprovações', href: '/aprovacoes', roles: ['GESTOR'] },
   { label: 'SLA', href: '/admin/sla', roles: ['ADMIN'] },

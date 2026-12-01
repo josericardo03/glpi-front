@@ -84,7 +84,7 @@ const columns: Column<Mudanca>[] = [
   { key: 'tipo', header: 'Tipo', cell: (m) => <Badge tone={TIPO_MUDANCA[m.tipo]?.tone ?? 'neutral'}>{TIPO_MUDANCA[m.tipo]?.label ?? m.tipo}</Badge> },
   { key: 'status', header: 'Status', cell: (m) => <StatusBadge status={m.status} /> },
   { key: 'janela', header: 'Janela de execução', cell: (m) => <Janela m={m} /> },
-  { key: 'solicitante', header: 'Solicitante', cell: (m) => <span className="text-sm">{m.solicitanteNome}</span> },
+  { key: 'solicitante', header: 'Registrada por', cell: (m) => <span className="text-sm">{m.solicitanteNome}</span> },
   { key: 'criada', header: 'Registrada', cell: (m) => <span className="text-sm text-brand-muted" title={formatDateTime(m.criadaEm)}>{timeAgo(m.criadaEm)}</span> },
 ];
 
@@ -167,7 +167,7 @@ export function MudancasView({ idInicial = null }: { idInicial?: number | null }
             ]}
           />
           <div className="flex gap-2 px-2">
-            <SearchInput aria-label="Buscar mudanças" placeholder="Título, número ou solicitante" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} className="w-60" />
+            <SearchInput aria-label="Buscar mudanças" placeholder="Título, número ou autor" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} className="w-60" />
             <Select aria-label="Status" placeholder="Todos os status" options={statusOptions} value={filters.status} onChange={(e) => setFilter('status', e.target.value)} className="w-44" />
           </div>
         </div>

@@ -33,8 +33,8 @@ export function CsatCard({ chamadoId, csat, podeAvaliar }: { chamadoId: number; 
   return (
     <Card className="border-amber-200">
       <CardHeader
-        title={csat.avaliado ? 'Avaliação do atendimento' : 'Avalie o atendimento'}
-        description={csat.avaliado ? `Respondida em ${formatDateTime(csat.respondidoEm)}` : 'Sua opinião ajuda a melhorar o suporte.'}
+        title={csat.avaliado ? 'Avaliação do atendimento' : 'Registre a avaliação'}
+        description={csat.avaliado ? `Respondida em ${formatDateTime(csat.respondidoEm)}` : 'Pergunte ao solicitante como foi o atendimento.'}
         icon={<Star className="h-4 w-4 text-amber-500" />}
       />
       <CardBody>

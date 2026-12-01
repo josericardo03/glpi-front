@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlarmClock, AlertOctagon, CheckCheck, Download, KanbanSquare, List, Plus, Ticket } from 'lucide-react';
+import { AlarmClock, AlertOctagon, CheckCheck, Download, Hand, KanbanSquare, List, Plus, Ticket } from 'lucide-react';
 import {
   Button,
   buttonVariants,
@@ -26,10 +26,11 @@ import { formatDateTime } from '@/lib/format';
 import type { ChamadoFiltros, StatusChamado } from '@/types';
 import { useAuth } from '@/features/auth/auth-provider';
 import { useCategoriaOptions, useTecnicoOptions } from '@/features/cadastros/use-cadastros';
-import { useAtualizarStatus, useChamados, useIndicadoresFila, useKanbanChamados } from '../hooks/use-chamados';
+import { useAssumir, useAtualizarStatus, useChamados, useIndicadoresFila, useKanbanChamados } from '../hooks/use-chamados';
 import { chamadosService } from '../services/chamados.service';
 import { PRIORIDADE_META, PRIORIDADE_OPTIONS, STATUS_META, STATUS_OPTIONS, TRANSICOES } from './chamado-badges';
 import { chamadoColumns } from './chamado-columns';
+import { isFinalizado } from '../utils/transicoes';
 import { KanbanBoard } from './kanban-board';
 
 const columns = chamadoColumns(['id', 'assunto', 'solicitante', 'tecnico', 'prioridade', 'status', 'slaCompact', 'ver']);
@@ -57,8 +58,34 @@ export function FilaGlobalView() {
   const tecnicos = useTecnicoOptions();
   const { mutate: mover } = useAtualizarStatus();
   const toast = useToast();
-  const { hasRole } = useAuth();
+  const { hasRole, user } = useAuth();
   const podeMover = hasRole('TECNICO');
+  const { mutate: assumir, isPending: assumindo } = useAssumir();
+  const colunas = useMemo(() => {
+    if (!podeMover) return columns;
+    const acao: (typeof columns)[number] = {
+      key: 'assumir',
+      header: <span className="sr-only">Assumir</span>,
+      align: 'right',
+      cell: (c) =>
+        c.podeAssumir ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Hand className="h-4 w-4" />}
+            disabled={assumindo}
+            onClick={(e) => {
+              // A linha inteira abre o chamado.
+              e.stopPropagation();
+              assumir(c.id);
+            }}
+          >
+            Assumir
+          </Button>
+        ) : null,
+    };
+    return [...columns.slice(0, -1), acao, ...columns.slice(-1)];
+  }, [podeMover, user?.id, assumir, assumindo]);
 
   const urlSearch = params.get('search') ?? '';
   useEffect(() => setFilter('search', urlSearch), [urlSearch, setFilter]);
@@ -104,6 +131,8 @@ export function FilaGlobalView() {
       { header: 'Título', value: (c) => c.titulo },
       { header: 'Categoria', value: (c) => c.categoriaNome },
       { header: 'Solicitante', value: (c) => c.solicitanteNome },
+      { header: 'Aberto por', value: (c) => c.criadorNome },
+      { header: 'Redmine', value: (c) => c.redmineNumero },
       { header: 'Técnico', value: (c) => c.tecnicoNome },
       { header: 'Prioridade', value: (c) => PRIORIDADE_META[c.prioridade].label },
       { header: 'Status', value: (c) => STATUS_META[c.status].label },
@@ -139,7 +168,7 @@ export function FilaGlobalView() {
 
       <FilterBar actions={<Button variant="subtle" onClick={reset}>Limpar Filtros</Button>}>
         <Field label="Número / Assunto">
-          {(id) => <SearchInput id={id} placeholder="Ex: 10245" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
+          {(id) => <SearchInput id={id} placeholder="Número, assunto, solicitante ou Redmine" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}
         </Field>
         <Field label="Status">
           {(id) => <Select id={id} placeholder="Todos os Status" options={STATUS_OPTIONS} value={filters.status} onChange={(e) => setFilter('status', e.target.value as ChamadoFiltros['status'])} />}
@@ -169,7 +198,7 @@ export function FilaGlobalView() {
         <KanbanBoard chamados={kanban.data?.chamados ?? []} totais={kanban.data?.totais} onMove={onMove} />
       ) : (
         <DataTable
-          columns={columns}
+          columns={colunas}
           data={pagina?.data}
           loading={isLoading}
           rowKey={(c) => c.id}

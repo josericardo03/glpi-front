@@ -358,7 +358,7 @@ function EditorForm({ artigo }: { artigo?: KbArtigo }) {
               </Field>
               {status !== 'PUBLICADO' && (
                 <Callout tone="info">
-                  Artigos fora do status Publicado não aparecem para os solicitantes. Você os encontra em “Artigos em elaboração”, na página da base de conhecimento.
+                  Artigos fora do status Publicado não aparecem para os criadores. Você os encontra em “Artigos em elaboração”, na página da base de conhecimento.
                 </Callout>
               )}
             </CardBody>

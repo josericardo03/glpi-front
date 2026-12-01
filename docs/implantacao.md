@@ -53,6 +53,11 @@ prontas do `ghcr.io` em vez de construir no servidor, use `bash deploy/iniciar.s
 3. `docker compose up -d --force-recreate nginx`
 4. Em `.env`, troque `APP_URL` para `https://...` e rode `docker compose up -d`.
 
+## Redmine (opcional)
+
+Para o vínculo feito só com o número do chamado virar link, acrescente no `.env`
+`REDMINE_URL=https://endereco-do-redmine` e rode `docker compose up -d`. Quem colar o link completo não precisa disso.
+
 ## Backup
 
 Roda sozinho a cada 24 h e guarda 14 dias no volume `backups`. Esse volume fica **no mesmo servidor**:

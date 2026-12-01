@@ -32,7 +32,7 @@ import { SegurancaTab } from './seguranca-tab';
 
 type Aba = 'dados' | 'seguranca' | 'preferencias';
 
-const PAPEL_TONE: Record<Papel, BadgeTone> = { ADMIN: 'primary', GESTOR: 'pendente', TECNICO: 'atendimento', SOLICITANTE: 'neutral' };
+const PAPEL_TONE: Record<Papel, BadgeTone> = { ADMIN: 'primary', GESTOR: 'pendente', TECNICO: 'atendimento', CRIADOR: 'neutral' };
 
 const PREFS = [
   { key: 'emailAtribuicao', label: 'E-mail ao receber um chamado', description: 'Quando um ticket for atribuído a você ou ao seu grupo.' },

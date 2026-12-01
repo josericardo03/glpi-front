@@ -25,6 +25,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-troque-por-pelo-menos-32-caracteres-aleatorios}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
       APP_URL: ${APP_URL:-}
+      # Endereço do Redmine, para o vínculo feito só com o número virar link (ex.: https://redmine.orgao.gov.br).
+      REDMINE_URL: ${REDMINE_URL:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-}
       INTEGRACOES_SECRET: ${INTEGRACOES_SECRET:-}
       METRICS_TOKEN: ${METRICS_TOKEN:-}

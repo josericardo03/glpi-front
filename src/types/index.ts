@@ -1,6 +1,7 @@
 export * from './common';
 export * from './usuario';
 export * from './chamado';
+export * from './solicitante';
 export * from './organizacao';
 export * from './ativo';
 export * from './operacao';

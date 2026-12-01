@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, Clock, Eye, Inbox, UserPlus, UsersRound } from 'lucide-react';
+import { ArrowLeftRight, Clock, Eye, Hand, Inbox, UserPlus, UsersRound } from 'lucide-react';
 import {
   Button,
   Callout,
@@ -22,10 +22,9 @@ import { getErrorMessage } from '@/lib/api';
 import { plural } from '@/lib/format';
 import { paginate, TETO_PAGINA } from '@/lib/http';
 import { recursos } from '@/lib/recursos';
-import { useAuth } from '@/features/auth/auth-provider';
 import { useCategoriaOptions, useGrupoOptions } from '@/features/cadastros/use-cadastros';
 import type { AtualizarStatusInput, Chamado, ChamadoFiltros } from '@/types';
-import { useAtualizarStatus, useAtualizarStatusLote, useTriagem } from '../hooks/use-chamados';
+import { useAssumir, useAtualizarStatusLote, useTriagem } from '../hooks/use-chamados';
 import { PRIORIDADE_OPTIONS, slaVencido, transicoesComuns } from './chamado-badges';
 import { chamadoColumns } from './chamado-columns';
 import { AtribuirModal, type AtribuirModo } from './atribuir-modal';
@@ -39,7 +38,6 @@ const INITIAL: ChamadoFiltros = { page: 1, pageSize: 10, search: '', prioridade:
 
 export function TriagemView() {
   const router = useRouter();
-  const { user } = useAuth();
   const { filters, setFilter, reset } = useFilters(INITIAL);
   const search = useDebounce(filters.search);
   const { prioridade, tipo, categoriaId, grupoId } = filters;
@@ -51,7 +49,7 @@ export function TriagemView() {
   const selection = useSelection<number>();
   const [modo, setModo] = useState<AtribuirModo | null>(null);
   const [alvo, setAlvo] = useState<number[]>([]);
-  const { mutate: atribuir } = useAtualizarStatus();
+  const { mutate: assumir } = useAssumir();
   const lote = useAtualizarStatusLote();
 
   const { clear } = selection;
@@ -85,8 +83,8 @@ export function TriagemView() {
           <Menu
             label={`Ações do chamado #${c.id}`}
             items={[
-              ...(recursos.atribuicaoTecnico
-                ? [{ label: 'Atribuir a mim', icon: <UserPlus className="h-4 w-4" />, onClick: () => user && atribuir({ id: c.id, input: { tecnicoId: user.id } }) }]
+              ...(recursos.atribuicaoTecnico && c.podeAssumir
+                ? [{ label: 'Assumir chamado', icon: <Hand className="h-4 w-4" />, onClick: () => assumir(c.id) }]
                 : []),
               ...(recursos.atribuicaoGrupo
                 ? [{ label: 'Atribuir para grupo', icon: <UsersRound className="h-4 w-4" />, onClick: () => abrir('grupo', [c.id]) }]
@@ -98,7 +96,7 @@ export function TriagemView() {
         ),
       },
     ],
-    [user, router, atribuir],
+    [router, assumir],
   );
 
   const todos = rows ?? [];

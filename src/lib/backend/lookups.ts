@@ -39,7 +39,7 @@ function jwtPayload(): { sub: number; id_cliente: number; perfil: PerfilApi } {
     const sub = Number(raw.sub);
     const idCliente = Number(raw.id_cliente);
     if (!Number.isFinite(sub) || !Number.isFinite(idCliente)) throw new Error();
-    const perfil = typeof raw.perfil === 'string' && raw.perfil in NIVEL_PERFIL ? (raw.perfil as PerfilApi) : 'SOLICITANTE';
+    const perfil = typeof raw.perfil === 'string' && raw.perfil in NIVEL_PERFIL ? (raw.perfil as PerfilApi) : 'CRIADOR';
     return { sub, id_cliente: idCliente, perfil };
   } catch {
     throw new Error('Sessão inválida. Faça login novamente.');
@@ -50,7 +50,7 @@ function jwtPayload(): { sub: number; id_cliente: number; perfil: PerfilApi } {
 export const currentTenantId = () => jwtPayload().id_cliente;
 export const currentUserId = () => jwtPayload().sub;
 
-const NIVEL_PERFIL: Record<PerfilApi, number> = { SOLICITANTE: 0, TECNICO: 1, GESTOR: 2, ADMIN: 3 };
+const NIVEL_PERFIL: Record<PerfilApi, number> = { CRIADOR: 0, TECNICO: 1, GESTOR: 2, ADMIN: 3 };
 
 /** Evita chamar rotas que a API restringe por perfil (ex.: /integracoes só para ADMIN). */
 export const perfilAtualAtinge = (minimo: PerfilApi) => NIVEL_PERFIL[jwtPayload().perfil] >= NIVEL_PERFIL[minimo];

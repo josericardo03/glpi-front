@@ -1,6 +1,6 @@
 import type { ID } from './common';
 
-export type Papel = 'ADMIN' | 'GESTOR' | 'TECNICO' | 'SOLICITANTE';
+export type Papel = 'ADMIN' | 'GESTOR' | 'TECNICO' | 'CRIADOR';
 export type StatusUsuario = 'ATIVO' | 'DESATIVADO' | 'PENDENTE_CONFIRMACAO';
 
 /** Tabela `usuarios` */

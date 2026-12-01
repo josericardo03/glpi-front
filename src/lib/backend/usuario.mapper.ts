@@ -2,15 +2,15 @@ import type { Papel, StatusUsuario, Usuario } from '@/types';
 import type { ApiAuthUser, ApiDepartamento, ApiUsuario, PerfilApi } from './types';
 
 /** Hierarquia do backend (roles.ts): um perfil inclui as permissões dos perfis abaixo dele. */
-export const PERFIL_RANK: Record<Papel, number> = { SOLICITANTE: 1, TECNICO: 2, GESTOR: 3, ADMIN: 4 };
+export const PERFIL_RANK: Record<Papel, number> = { CRIADOR: 1, TECNICO: 2, GESTOR: 3, ADMIN: 4 };
 
-export const PAPEL_LABEL: Record<Papel, string> = { ADMIN: 'Administrador', GESTOR: 'Gestor', TECNICO: 'Técnico', SOLICITANTE: 'Solicitante' };
+export const PAPEL_LABEL: Record<Papel, string> = { ADMIN: 'Administrador', GESTOR: 'Gestor', TECNICO: 'Técnico', CRIADOR: 'Criador' };
 
 export const perfilPrincipal = (papeis: Papel[]): Papel =>
-  papeis.reduce<Papel>((a, b) => (PERFIL_RANK[b] > PERFIL_RANK[a] ? b : a), 'SOLICITANTE');
+  papeis.reduce<Papel>((a, b) => (PERFIL_RANK[b] > PERFIL_RANK[a] ? b : a), 'CRIADOR');
 
 /**
- * Para o SOLICITANTE, GET /usuarios devolve só `id`, `nome` e `perfil` dos gestores/administradores
+ * Para o CRIADOR, GET /usuarios devolve só `id`, `nome` e `perfil` dos gestores/administradores
  * (aprovadores); os demais campos ficam com valores neutros, e a ausência de status significa ativo.
  */
 export function toUsuario(u: ApiUsuario | Pick<ApiUsuario, 'id' | 'nome' | 'perfil'>, departamentos?: Map<number, ApiDepartamento>): Usuario {

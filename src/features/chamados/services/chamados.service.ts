@@ -24,7 +24,7 @@ import { calcularPrioridade, categoriaAceitaTipo, politicaAplicavel } from '../u
 import { STATUS_LABEL, TRANSICOES } from '../utils/transicoes';
 import { loadCtx, toChamado, toChamadoDetalhe } from './chamado.mapper';
 
-const toResumo = ({ comentarios, worklogs, pausas, anexos, historico, problemas, mudancas, csat, ...c }: ChamadoDetalhe): Chamado => c;
+const toResumo = ({ comentarios, worklogs, pausas, anexos, historico, problemas, mudancas, csat, solicitante, redmine, ...c }: ChamadoDetalhe): Chamado => c;
 const find = (id: number) => {
   const c = db.chamados.find((x) => x.id === id);
   if (!c) throw new Error('Chamado não encontrado (HTTP 404).');
@@ -121,6 +121,7 @@ export const chamadosService = {
       async () => {
         const r = await data(
           api.post<{ id: number }>('/chamados', {
+            id_solicitante: input.solicitanteId,
             titulo: input.titulo,
             descricao: input.descricao,
             id_categoria: input.categoriaId,
@@ -141,14 +142,22 @@ export const chamadosService = {
         if (!politica) throw new Error('Não há política de SLA ativa neste cliente (HTTP 422).');
         const sla = politica.tempoSolucaoMin;
         const pai = db.categorias.find((c) => c.id === cat.categoriaPaiId);
-        const solicitante = db.usuarios.find((u) => u.id === input.solicitanteId)!;
+        const pessoa = db.solicitantes.find((s) => s.id === input.solicitanteId);
+        if (!pessoa) throw new Error('Solicitante não encontrado (HTTP 404).');
+        const criador = db.usuarios[0]!;
         const c: ChamadoDetalhe = {
           ...input,
           id: Math.max(...db.chamados.map((x) => x.id)) + 1,
           status: 'NOVO',
           prioridade,
           categoriaNome: pai ? `${pai.nome} / ${cat.nome}` : cat.nome,
-          solicitanteNome: solicitante.nome,
+          criadorId: criador.id,
+          criadorNome: criador.nome,
+          solicitanteNome: pessoa.nome,
+          solicitante: { tipo: pessoa.tipo, email: pessoa.email, setor: pessoa.departamentoNome },
+          redmineNumero: null,
+          podeAssumir: true,
+          redmine: null,
           grupoNome: db.grupos.find((g) => g.id === input.grupoId)?.nome ?? null,
           tecnicoNome: db.usuarios.find((u) => u.id === input.tecnicoId)?.nome ?? null,
           abertoEm: nowIso(),
@@ -163,7 +172,7 @@ export const chamadosService = {
           worklogs: [],
           pausas: [],
           anexos: [],
-          historico: [{ id: 1, descricao: 'Chamado aberto', autor: solicitante.nome, criadoEm: nowIso() }],
+          historico: [{ id: 1, descricao: 'Chamado aberto', autor: criador.nome, criadoEm: nowIso() }],
           itensConfiguracao: db.ativos.filter((a) => a.id === input.ativoAfetadoId).map((a) => ({ id: a.id, nome: a.nome, detalhe: a.codigo })),
           problemas: [],
           mudancas: [],
@@ -244,6 +253,34 @@ export const chamadosService = {
         c.atualizadoEm = nowIso();
         changes.forEach((d) => c.historico.push({ id: uid(), descricao: d, autor: 'Você', criadoEm: nowIso() }));
         return toResumo(c);
+      },
+    ),
+
+  /** O técnico logado puxa o chamado para si, mesmo que esteja com outra pessoa. */
+  assumir: (id: number) =>
+    request<unknown>(
+      () => data(api.post(`/chamados/${id}/assumir`)),
+      () => {
+        const c = find(id);
+        const u = db.usuarios[0]!;
+        c.tecnicoId = u.id;
+        c.tecnicoNome = u.nome;
+        c.historico.push({ id: uid(), descricao: `Assumido por ${u.nome}`, autor: u.nome, criadoEm: nowIso() });
+        return toResumo(c);
+      },
+    ),
+
+  /** `null` desfaz o vínculo. */
+  vincularRedmine: (id: number, referencia: string | null) =>
+    request<unknown>(
+      () => data(api.patch(`/chamados/${id}/redmine`, { referencia })),
+      () => {
+        const c = find(id);
+        const numero = Number(/(\d+)\/?$/.exec(referencia ?? '')?.[1]) || null;
+        const url = referencia?.startsWith('http') ? referencia : null;
+        c.redmineNumero = numero;
+        c.redmine = numero ? { numero, url, link: url } : null;
+        return c.redmine;
       },
     ),
 

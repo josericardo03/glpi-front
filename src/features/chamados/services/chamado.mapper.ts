@@ -42,6 +42,7 @@ export function toChamado(c: ApiChamado, ctx?: ChamadoCtx): Chamado {
   let slaRestanteMin = prazo ? Math.round((prazo - referencia) / 60_000) : null;
   if (c.sla_vencido && (slaRestanteMin === null || slaRestanteMin >= 0)) slaRestanteMin = -1;
   const atualizado = [c.data_fechamento, c.data_resolucao, c.data_abertura].find(Boolean)!;
+  const criadorNome = c.criador?.nome ?? ctx?.usuarios.get(c.id_criador)?.nome ?? `Usuário #${c.id_criador}`;
 
   return {
     id: c.id,
@@ -55,8 +56,12 @@ export function toChamado(c: ApiChamado, ctx?: ChamadoCtx): Chamado {
     urgencia,
     categoriaId: c.id_categoria,
     categoriaNome: categoriaNome(c, ctx),
+    criadorId: c.id_criador,
+    criadorNome,
     solicitanteId: c.id_solicitante,
-    solicitanteNome: c.solicitante?.nome ?? ctx?.usuarios.get(c.id_solicitante)?.nome ?? `Usuário #${c.id_solicitante}`,
+    solicitanteNome: c.solicitante?.nome ?? criadorNome,
+    redmineNumero: c.redmine_numero ?? null,
+    podeAssumir: c.pode_assumir ?? false,
     grupoId: c.id_grupo_responsavel,
     grupoNome: c.id_grupo_responsavel ? (c.grupo?.nome ?? ctx?.grupos.get(c.id_grupo_responsavel)?.nome ?? null) : null,
     tecnicoId: c.id_tecnico_atribuido,
@@ -75,11 +80,11 @@ export function toChamado(c: ApiChamado, ctx?: ChamadoCtx): Chamado {
 const rotuloStatus = (s: string | null) => (s ? (STATUS_LABEL[s as StatusChamado] ?? s) : '—');
 
 /** Linha do tempo: abertura, trocas de status (com o motivo quando é pausa) e retomadas. */
-function montarHistorico(c: ApiChamadoDetalhe, ctx: ChamadoCtx, solicitante: string): HistoricoEvento[] {
+function montarHistorico(c: ApiChamadoDetalhe, ctx: ChamadoCtx, criador: string): HistoricoEvento[] {
   const nome = (id: number | null, embutido?: { nome: string } | null) =>
     id ? (embutido?.nome ?? ctx.usuarios.get(id)?.nome ?? `Usuário #${id}`) : 'Sistema';
   const motivoPorOrigem = new Map(c.pausas_sla.map((p) => [p.id_historico_origem, p.motivo_pausa]));
-  const eventos: HistoricoEvento[] = [{ id: 0, descricao: 'Chamado aberto', autor: solicitante, criadoEm: c.data_abertura }];
+  const eventos: HistoricoEvento[] = [{ id: 0, descricao: 'Chamado aberto', autor: criador, criadoEm: c.data_abertura }];
   c.historico_status_chamados.forEach((h) => {
     const motivo = motivoPorOrigem.get(h.id);
     let descricao = `Status alterado: ${rotuloStatus(h.status_anterior)} → ${rotuloStatus(h.status_novo)}`;
@@ -139,6 +144,10 @@ export function toChamadoDetalhe(c: ApiChamadoDetalhe, ctx: ChamadoCtx): Chamado
       realizadoEm: w.data_execucao,
     })),
     pausas: c.pausas_sla.map((p) => ({ id: p.id, chamadoId: p.id_chamado, motivo: p.motivo_pausa, iniciadaEm: p.data_pausa, finalizadaEm: p.data_retomada })),
-    historico: montarHistorico(c, ctx, base.solicitanteNome),
+    historico: montarHistorico(c, ctx, base.criadorNome),
+    solicitante: c.solicitante
+      ? { tipo: c.solicitante.tipo, email: c.solicitante.email ?? null, setor: c.solicitante.departamento?.nome ?? null }
+      : null,
+    redmine: c.redmine_numero ? { numero: c.redmine_numero, url: c.redmine_url ?? null, link: c.redmine_link ?? null } : null,
   };
 }

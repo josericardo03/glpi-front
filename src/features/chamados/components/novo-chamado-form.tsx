@@ -22,7 +22,8 @@ import { useAuth } from '@/features/auth/auth-provider';
 import { usePoliticasSla } from '@/features/admin/use-admin';
 import { useAtivos } from '@/features/ativos/use-ativos';
 import { useCategoriaOptions, useCategorias } from '@/features/cadastros/use-cadastros';
-import type { ChamadoInput, Nivel, Origem, TipoChamado } from '@/types';
+import { SolicitantePicker } from '@/features/solicitantes/components/solicitante-picker';
+import type { ChamadoInput, Nivel, Origem, Solicitante, TipoChamado } from '@/types';
 import { useCreateChamado } from '../hooks/use-chamados';
 import { ANEXO_EXTENSOES, ANEXO_MAX_MB } from '../utils/anexos';
 import { calcularPrioridade, categoriaAceitaTipo, politicaAplicavel } from '../utils/prioridade';
@@ -48,7 +49,7 @@ const URGENCIAS = [
 
 const DESCRICAO_MAX = 10000;
 
-type Errors = Partial<Record<'titulo' | 'descricao' | 'categoriaId', string>>;
+type Errors = Partial<Record<'titulo' | 'descricao' | 'categoriaId' | 'solicitante', string>>;
 
 export function NovoChamadoForm() {
   const router = useRouter();
@@ -67,6 +68,7 @@ export function NovoChamadoForm() {
   const [urgencia, setUrgencia] = useState<Nivel>('BAIXO');
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [ativoId, setAtivoId] = useState('');
+  const [solicitante, setSolicitante] = useState<Solicitante | null>(null);
   const [errors, setErrors] = useState<Errors>({});
 
   const { data: ativos } = useAtivos();
@@ -94,6 +96,7 @@ export function NovoChamadoForm() {
     if (titulo.trim().length < 5) e.titulo = 'Informe um título com pelo menos 5 caracteres.';
     if (descricao.trim().length < 10) e.descricao = 'Descreva o problema com mais detalhes.';
     if (!categoriaId) e.categoriaId = 'Selecione uma categoria.';
+    if (!solicitante) e.solicitante = 'Escolha ou cadastre o solicitante.';
     return e;
   }
 
@@ -101,7 +104,7 @@ export function NovoChamadoForm() {
     ev.preventDefault();
     const e = validate();
     setErrors(e);
-    if (Object.keys(e).length) {
+    if (Object.keys(e).length || !solicitante) {
       toast.error('Campos obrigatórios marcados com * precisam ser preenchidos.');
       return;
     }
@@ -117,7 +120,7 @@ export function NovoChamadoForm() {
       impacto,
       urgencia,
       categoriaId: Number(categoriaId),
-      solicitanteId: user?.id ?? 0,
+      solicitanteId: solicitante.id,
       grupoId: null,
       tecnicoId: null,
       ativoAfetadoId: ativoId ? Number(ativoId) : null,
@@ -183,9 +186,7 @@ export function NovoChamadoForm() {
           <Card>
             <CardHeader title="Classificação" icon={<Tag className="h-4 w-4" />} />
             <CardBody className="space-y-4">
-              <Field label="Solicitante" hint="O chamado é aberto em nome do usuário logado.">
-                {(id) => <Input id={id} value={user?.nome ?? ''} disabled />}
-              </Field>
+              <SolicitantePicker value={solicitante} onChange={setSolicitante} error={solicitante ? undefined : errors.solicitante} />
               <Field label="Categoria" required error={errors.categoriaId} hint={`Somente categorias válidas para ${tipo === 'INCIDENTE' ? 'incidentes' : 'requisições'}.`}>
                 {(id) => <Select id={id} placeholder="Selecione uma categoria..." options={categorias} value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)} invalid={!!errors.categoriaId} />}
               </Field>

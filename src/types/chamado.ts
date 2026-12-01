@@ -1,4 +1,5 @@
 import type { ID, PageParams } from './common';
+import type { TipoSolicitante } from './solicitante';
 
 export type StatusChamado = 'NOVO' | 'EM_ATENDIMENTO' | 'PENDENTE' | 'RESOLVIDO' | 'CONCLUIDO';
 export type Prioridade = 'CRITICA' | 'ALTA' | 'MEDIA' | 'BAIXA';
@@ -19,8 +20,14 @@ export interface Chamado {
   urgencia: Nivel;
   categoriaId: ID;
   categoriaNome: string;
-  solicitanteId: ID;
+  /** Usuário que abriu o chamado. */
+  criadorId: ID;
+  criadorNome: string;
+  /** Pessoa atendida. Sem cadastro vinculado, `solicitanteNome` repete o criador. */
+  solicitanteId: ID | null;
   solicitanteNome: string;
+  redmineNumero: number | null;
+  podeAssumir: boolean;
   grupoId: ID | null;
   grupoNome: string | null;
   tecnicoId: ID | null;
@@ -158,6 +165,8 @@ export interface ChamadoDetalhe extends Chamado {
   problemas: VinculoItil[];
   mudancas: VinculoItil[];
   csat: CsatChamado;
+  solicitante: { tipo: TipoSolicitante; email: string | null; setor: string | null } | null;
+  redmine: { numero: number; url: string | null; link: string | null } | null;
 }
 
 export interface Tecnico {

@@ -174,6 +174,22 @@ export function useRetomar(id: number) {
   });
 }
 
+export function useAssumir() {
+  return useApiMutation({
+    mutationFn: (id: number) => chamadosService.assumir(id),
+    invalidate: [...DERIVADOS],
+    successMessage: (_, id) => `Chamado #${id} agora está com você.`,
+  });
+}
+
+export function useVincularRedmine(id: number) {
+  return useApiMutation({
+    mutationFn: (referencia: string | null) => chamadosService.vincularRedmine(id, referencia),
+    invalidate: [chamadosKeys.all],
+    successMessage: (_, referencia) => (referencia ? 'Chamado vinculado ao Redmine.' : 'Vínculo com o Redmine removido.'),
+  });
+}
+
 export function useVincularAtivo(id: number, onSuccess?: () => void) {
   return useApiMutation({
     mutationFn: (ativo: { id: number; nome: string }) => chamadosService.vincularAtivo(id, ativo.id),

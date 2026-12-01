@@ -85,17 +85,48 @@ const USUARIOS = [
   ['diego.fontes', 'Diego Fontes', 'Analista de Redes', 'TECNICO', 'CTI'],
   ['elisa.prado', 'Elisa Prado', 'Analista de Sistemas', 'TECNICO', 'CTI'],
   ['felipe.arruda', 'Felipe Arruda', 'Analista de Segurança da Informação', 'TECNICO', 'CTI'],
-  ['giovana.ribeiro', 'Giovana Ribeiro', 'Analista Ambiental', 'SOLICITANTE', 'SULIC'],
-  ['otavio.rangel', 'Otávio Rangel', 'Superintendente de Licenciamento', 'SOLICITANTE', 'SULIC'],
-  ['heitor.campos', 'Heitor Campos', 'Fiscal Ambiental', 'SOLICITANTE', 'SUFIS'],
-  ['renato.siqueira', 'Renato Siqueira', 'Analista de Fiscalização', 'SOLICITANTE', 'SUFIS'],
-  ['lucas.peixoto', 'Lucas Peixoto', 'Hidrólogo', 'SOLICITANTE', 'SURH'],
-  ['isabela.moura', 'Isabela Moura', 'Assessora de Comunicação', 'SOLICITANTE', 'ASCOM'],
-  ['joao.sales', 'João Vitor Sales', 'Analista de Pessoal', 'SOLICITANTE', 'CGP'],
-  ['karina.telles', 'Karina Telles', 'Contadora', 'SOLICITANTE', 'CFC'],
-  ['natalia.brandao', 'Natália Brandão', 'Atendente de Protocolo', 'SOLICITANTE', 'PROT'],
-  ['priscila.lacerda', 'Priscila Lacerda', 'Secretária Executiva', 'SOLICITANTE', 'GAB'],
+  // Criadores: entram no sistema e abrem chamados em nome de outras pessoas.
+  ['julia.amaral', 'Júlia Amaral', 'Atendente da Central de Serviços', 'CRIADOR', 'CTI'],
+  ['natalia.brandao', 'Natália Brandão', 'Atendente de Protocolo', 'CRIADOR', 'PROT'],
 ];
+
+/* Pessoas atendidas: não entram no sistema. [chave, nome, tipo, setor] */
+const SOLICITANTES = [
+  ['giovana.ribeiro', 'Giovana Ribeiro', 'INTERNO', 'SULIC'],
+  ['otavio.rangel', 'Otávio Rangel', 'INTERNO', 'SULIC'],
+  ['heitor.campos', 'Heitor Campos', 'INTERNO', 'SUFIS'],
+  ['renato.siqueira', 'Renato Siqueira', 'INTERNO', 'SUFIS'],
+  ['lucas.peixoto', 'Lucas Peixoto', 'INTERNO', 'SURH'],
+  ['isabela.moura', 'Isabela Moura', 'INTERNO', 'ASCOM'],
+  ['joao.sales', 'João Vitor Sales', 'INTERNO', 'CGP'],
+  ['karina.telles', 'Karina Telles', 'INTERNO', 'CFC'],
+  ['priscila.lacerda', 'Priscila Lacerda', 'INTERNO', 'GAB'],
+  ['larissa.monteiro', 'Larissa Monteiro', 'INTERNO_SEM_CADASTRO', 'SULIC'],
+  ['tiago.barros', 'Tiago Barros', 'INTERNO_SEM_CADASTRO', 'PROT'],
+  ['sueli.campos', 'Sueli Campos', 'INTERNO_SEM_CADASTRO', 'CGP'],
+  ['marcelo.antunes', 'Marcelo Antunes', 'EXTERNO', null],
+  ['fernanda.lobo', 'Fernanda Lobo', 'EXTERNO', null],
+  ['andre.vilela', 'André Vilela', 'EXTERNO', null],
+];
+
+/* Chamados que também existem no Redmine: título -> número fictício. */
+const REDMINE = {
+  'Sistema de Licenciamento lento': '12041',
+  'Erro ao emitir licença': '12187',
+  'Portal de licenciamento indisponível': '12203',
+  'Sistema financeiro fechando sozinho': '12196',
+  'Erro ao anexar documento no processo': '11988',
+};
+
+/** CPF fictício: começa com zeros e tem os dígitos verificadores corretos. */
+function cpfFicticio(i) {
+  const n = [...String(100 + i).padStart(9, '0')].map(Number);
+  for (const tamanho of [9, 10]) {
+    const soma = n.reduce((t, d, k) => t + d * (tamanho + 1 - k), 0);
+    n.push(((soma * 10) % 11) % 10);
+  }
+  return n.join('');
+}
 
 const GRUPOS = [
   ['Suporte N1 - Atendimento', 'Primeiro atendimento: computadores, impressoras, senhas e dúvidas.', [['camila.duarte', 'Atendimento'], ['bruno.carvalho', 'Suporte presencial']]],
@@ -489,11 +520,26 @@ async function popular(db, idCliente) {
     ids[u] = r.id;
   }
   for (const [sigla, , , responsavel] of DEPARTAMENTOS) {
+    if (!ids[responsavel]) continue;
     await api(A, 'PATCH', `/departamentos/${deptos[sigla]}`, { id_responsavel: ids[responsavel] });
   }
   const token = { admin: A };
   for (const [u] of USUARIOS) token[u] = await entrar(u);
   const G = token['marina.albuquerque'];
+
+  passo('solicitantes (pessoas sem acesso ao sistema)');
+  const pessoas = {};
+  for (const [i, [chave, nome, tipo, setor]] of SOLICITANTES.entries()) {
+    const externo = tipo === 'EXTERNO';
+    const r = await api(token['julia.amaral'], 'POST', '/solicitantes', {
+      tipo,
+      nome,
+      email: externo ? `${chave}@example.com` : email(chave),
+      cpf: cpfFicticio(i),
+      ...(setor ? { id_departamento: deptos[setor] } : {}),
+    });
+    pessoas[chave] = r.id;
+  }
 
   passo('calendários, feriados e políticas de SLA');
   const calendario = {};
@@ -544,10 +590,11 @@ async function popular(db, idCliente) {
     const r = await api(A, 'POST', '/ativos', {
       codigo_patrimonio: codigo, nome, tipo_ativo: tipo, status,
       data_aquisicao: new Date(AGORA - Math.round(entre(90, 1400)) * DIA).toISOString(),
-      ...(responsavel ? { id_usuario_atribuido: ids[responsavel] } : {}),
+      ...(ids[responsavel] ? { id_usuario_atribuido: ids[responsavel] } : {}),
     });
     ativos[codigo] = r.id;
-    for (const [chave, valor] of Object.entries(specs)) await api(A, 'POST', `/ativos/${r.id}/especificacoes`, { chave, valor });
+    const usadoPor = SOLICITANTES.find(([chave]) => chave === responsavel)?.[1];
+    for (const [chave, valor] of Object.entries(usadoPor ? { ...specs, 'Usado por': usadoPor } : specs)) await api(A, 'POST', `/ativos/${r.id}/especificacoes`, { chave, valor });
   }
   for (const [codigo, tecnico, descricao, custo, inicio, fim] of [
     ['NB-0104', 'bruno.carvalho', 'Diagnóstico de superaquecimento e envio à assistência', 0, 6, null],
@@ -574,13 +621,13 @@ async function popular(db, idCliente) {
 
   passo('base de conhecimento');
   const categoriasKb = {};
-  const solicitantes = USUARIOS.filter(([, , , perfil]) => perfil === 'SOLICITANTE').map(([u]) => u);
+  const usuarios = USUARIOS.map(([u]) => u);
   for (const [i, [categoria, titulo, status, conteudo]] of ARTIGOS.entries()) {
     categoriasKb[categoria] ??= (await api(A, 'POST', '/categorias-kb', { nome: categoria, descricao: `Artigos sobre ${categoria.toLowerCase()}.` })).id;
     const autor = ['camila.duarte', 'diego.fontes', 'elisa.prado', 'felipe.arruda'][i % 4];
     const artigo = await api(token[autor], 'POST', '/artigos-kb', { id_categoria: categoriasKb[categoria], titulo, conteudo, status });
     if (status !== 'PUBLICADO') continue;
-    const leitores = solicitantes.slice(0, 3 + ((i * 3) % (solicitantes.length - 3)));
+    const leitores = usuarios.slice(0, 3 + ((i * 3) % (usuarios.length - 3)));
     for (const [k, u] of leitores.entries()) {
       await api(token[u], 'POST', `/artigos-kb/${artigo.id}/visualizar`);
       if (k % 2 === 0) await api(token[u], 'POST', `/artigos-kb/${artigo.id}/feedback`, { util: (k + i) % 7 !== 6 });
@@ -593,19 +640,22 @@ async function popular(db, idCliente) {
   for (const [i, [titulo, descricao, categoria, tipo, prioridade, g, solucao, patrimonio]] of CHAMADOS.entries()) {
     const status = STATUS_POR_POSICAO(i);
     const dono = patrimonio && ATIVOS.find((a) => a[0] === patrimonio)?.[3];
-    const solicitante = dono && solicitantes.includes(dono) ? dono : solicitantes[i % solicitantes.length];
-    const S = token[solicitante];
+    const solicitante = pessoas[dono] ? dono : SOLICITANTES[i % SOLICITANTES.length][0];
+    const criador = i % 3 === 2 ? 'natalia.brandao' : 'julia.amaral';
+    const S = token[criador];
     const grupo = grupos[g];
     const tecnico = grupo.membros[i % grupo.membros.length];
     const T = token[tecnico];
 
     const c = await api(S, 'POST', '/chamados', {
-      titulo, descricao, tipo, prioridade, id_categoria: categorias[categoria],
-      origem: um(['PORTAL', 'PORTAL', 'PORTAL', 'TELEFONE', 'EMAIL', 'CHAT']),
+      titulo, descricao, tipo, prioridade, id_categoria: categorias[categoria], id_solicitante: pessoas[solicitante],
+      origem: um(['TELEFONE', 'TELEFONE', 'EMAIL', 'EMAIL', 'CHAT', 'PORTAL']),
       ...(patrimonio ? { id_ativo_afetado: ativos[patrimonio] } : {}),
     });
-    chamados.push({ id: c.id, titulo, solicitante });
+    chamados.push({ id: c.id, titulo, criador });
     plano.chamados.push({ id: c.id, prioridade, status, ...planejarTempos(i, status, prioridade) });
+
+    if (REDMINE[titulo]) await api(T, 'PATCH', `/chamados/${c.id}/redmine`, { referencia: REDMINE[titulo] });
 
     if (status === 'NOVO') {
       // Metade fica sem ninguém, para a tela de Triagem ter o que mostrar.
@@ -615,7 +665,7 @@ async function popular(db, idCliente) {
     await api(T, 'PATCH', `/chamados/${c.id}`, { id_grupo_responsavel: grupo.id, id_tecnico_atribuido: ids[tecnico] });
     await api(T, 'PATCH', `/chamados/${c.id}/status`, { status_novo: 'EM_ATENDIMENTO' });
     await api(T, 'POST', `/chamados/${c.id}/comentarios`, { mensagem: um(['Chamado recebido, já estou verificando.', 'Olá! Vou analisar e retorno em breve.', 'Assumi o atendimento. Pode me confirmar desde quando ocorre?']) });
-    if (i % 2 === 0) await api(S, 'POST', `/chamados/${c.id}/comentarios`, { mensagem: um(['Obrigado! Começou hoje pela manhã.', 'Posso receber o técnico à tarde.', 'Continua acontecendo, fico no aguardo.']) });
+    if (i % 2 === 0) await api(S, 'POST', `/chamados/${c.id}/comentarios`, { mensagem: um(['Falei com o solicitante: começou hoje pela manhã.', 'O solicitante pode receber o técnico à tarde.', 'O solicitante informa que continua acontecendo.']) });
     if (i % 3 === 0) await api(T, 'POST', `/chamados/${c.id}/comentarios`, { mensagem: 'Nota interna: verificado o histórico do equipamento antes do atendimento.', tipo_visibilidade: 'INTERNO' });
     await api(T, 'POST', `/chamados/${c.id}/worklogs`, { descricao_atividade: 'Análise inicial e diagnóstico', tempo_trabalhado_min: Math.round(entre(10, 50)), data_execucao: new Date().toISOString() });
 
@@ -686,11 +736,11 @@ async function popular(db, idCliente) {
   await aprovacao('diego.fontes', 'marina.albuquerque', { id_mudanca: mudancas.switch }, 'Aprovar a troca do switch do térreo na janela proposta.');
   await aprovacao('elisa.prado', 'admin', { id_mudanca: mudancas.banco }, 'Aprovar a atualização do banco de dados do Licenciamento.');
   const mapas = porTitulo('Licença adicional de software de mapas');
-  await aprovacao(mapas.solicitante, 'admin', { id_chamado: mapas.id }, 'Autorizar a compra de duas licenças adicionais do software de mapas.');
+  await aprovacao(mapas.criador, 'admin', { id_chamado: mapas.id }, 'Autorizar a compra de duas licenças adicionais do software de mapas.');
   const externo = porTitulo('Criar acesso para consultor externo');
-  await aprovacao(externo.solicitante, 'rafael.nogueira', { id_chamado: externo.id }, 'Autorizar acesso temporário de 60 dias para o consultor.', 'APROVADO', 'Aprovado pelo prazo do contrato.');
+  await aprovacao(externo.criador, 'rafael.nogueira', { id_chamado: externo.id }, 'Autorizar acesso temporário de 60 dias para o consultor.', 'APROVADO', 'Aprovado pelo prazo do contrato.');
   const monitor = porTitulo('Solicito segundo monitor');
-  await aprovacao(monitor.solicitante, 'marina.albuquerque', { id_chamado: monitor.id }, 'Autorizar a entrega de um segundo monitor.', 'REJEITADO', 'Sem estoque no momento. Reavaliar no próximo trimestre.');
+  await aprovacao(monitor.criador, 'marina.albuquerque', { id_chamado: monitor.id }, 'Autorizar a entrega de um segundo monitor.', 'REJEITADO', 'Sem estoque no momento. Reavaliar no próximo trimestre.');
 
   passo('distribuindo as datas no passado');
   await retroagir(db, idCliente, plano);
@@ -744,7 +794,7 @@ async function principal() {
     console.log(`  Gestora        marina.albuquerque@${DOMINIO}`);
     console.log(`  Técnico        bruno.carvalho@${DOMINIO}`);
     console.log(`  Técnica        elisa.prado@${DOMINIO}`);
-    console.log(`  Solicitante    giovana.ribeiro@${DOMINIO}`);
+    console.log(`  Criadora       julia.amaral@${DOMINIO}`);
     console.log(`\n  Senha: ${SENHA}`);
     console.log('\nAnote a senha: ela não será mostrada de novo.');
   } finally {

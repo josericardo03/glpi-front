@@ -154,7 +154,7 @@ export function AprovacoesView() {
                   </h2>
                   {a.descricao && <p className="mt-0.5 text-sm text-brand-muted">{a.descricao}</p>}
                   <p className="mt-2 text-xs text-brand-muted">
-                    Solicitante: <strong className="text-brand-darker">{a.solicitanteNome}</strong>
+                    Pedido por: <strong className="text-brand-darker">{a.solicitanteNome}</strong>
                     {a.aprovadorNome && (
                       <>
                         {' '}

@@ -18,6 +18,7 @@ import type {
   PoliticaSla,
   Prioridade,
   Problema,
+  Solicitante,
   StatusChamado,
   Tecnico,
   Usuario,
@@ -31,12 +32,12 @@ export const usuarios: Usuario[] = [
   { id: 1, tenantId: 1, nome: 'Ricardo Andrade', email: 'ricardo.andrade@portal-itsm.com.br', cargo: 'Administrador de Sistemas Sênior', departamentoId: 1, departamentoNome: 'TI - Infraestrutura', papeis: ['ADMIN', 'TECNICO'], status: 'ATIVO', ultimoAcesso: ago(5), criadoEm: ago(90000) },
   { id: 2, tenantId: 1, nome: 'Mariana Souza', email: 'mariana.souza@empresa.com.br', cargo: 'Gestora de Gente', departamentoId: 2, departamentoNome: 'RH', papeis: ['GESTOR'], status: 'ATIVO', ultimoAcesso: ago(60), criadoEm: ago(80000) },
   { id: 3, tenantId: 1, nome: 'Carlos Mendes', email: 'carlos.mendes@empresa.com.br', cargo: 'Analista de Suporte N1', departamentoId: 1, departamentoNome: 'TI - Suporte', papeis: ['TECNICO'], status: 'ATIVO', ultimoAcesso: ago(15), criadoEm: ago(70000) },
-  { id: 4, tenantId: 1, nome: 'Eliana Rocha', email: 'eliana.rocha@empresa.com.br', cargo: 'Assistente Contábil', departamentoId: 3, departamentoNome: 'Financeiro', papeis: ['SOLICITANTE'], status: 'DESATIVADO', ultimoAcesso: ago(40000), criadoEm: ago(60000) },
+  { id: 4, tenantId: 1, nome: 'Eliana Rocha', email: 'eliana.rocha@empresa.com.br', cargo: 'Assistente Contábil', departamentoId: 3, departamentoNome: 'Financeiro', papeis: ['CRIADOR'], status: 'DESATIVADO', ultimoAcesso: ago(40000), criadoEm: ago(60000) },
   { id: 5, tenantId: 1, nome: 'Ana Paula Silva', email: 'ana.paula@itsm.corp', cargo: 'Analista de Suporte Sr.', departamentoId: 1, departamentoNome: 'TI - Suporte', papeis: ['TECNICO'], status: 'ATIVO', ultimoAcesso: ago(2), criadoEm: ago(50000) },
   { id: 6, tenantId: 1, nome: 'Beto Oliveira', email: 'beto.o@itsm.corp', cargo: 'Analista de Suporte Jr.', departamentoId: 1, departamentoNome: 'TI - Suporte', papeis: ['TECNICO'], status: 'ATIVO', ultimoAcesso: ago(30), criadoEm: ago(40000) },
   { id: 7, tenantId: 1, nome: 'Juliana Costa', email: 'juliana.costa@empresa.com.br', cargo: 'Coordenadora de Marketing', departamentoId: 4, departamentoNome: 'Marketing', papeis: ['GESTOR'], status: 'ATIVO', ultimoAcesso: ago(300), criadoEm: ago(30000) },
   { id: 8, tenantId: 1, nome: 'Marcos Vinícius', email: 'marcos.vinicius@empresa.com.br', cargo: 'Controller', departamentoId: 3, departamentoNome: 'Financeiro', papeis: ['GESTOR'], status: 'ATIVO', ultimoAcesso: ago(120), criadoEm: ago(20000) },
-  { id: 9, tenantId: 1, nome: 'João Silva', email: 'joao.silva@empresa.com.br', cargo: 'Analista Financeiro', departamentoId: 3, departamentoNome: 'Financeiro', papeis: ['SOLICITANTE'], status: 'ATIVO', ultimoAcesso: ago(45), criadoEm: ago(10000) },
+  { id: 9, tenantId: 1, nome: 'João Silva', email: 'joao.silva@empresa.com.br', cargo: 'Analista Financeiro', departamentoId: 3, departamentoNome: 'Financeiro', papeis: ['CRIADOR'], status: 'ATIVO', ultimoAcesso: ago(45), criadoEm: ago(10000) },
   { id: 10, tenantId: 1, nome: 'Jorge Santos', email: 'jorge.s@itsm.corp', cargo: 'Analista de Suporte Pleno', departamentoId: 1, departamentoNome: 'TI - Suporte', papeis: ['TECNICO'], status: 'ATIVO', ultimoAcesso: ago(8), criadoEm: ago(9000) },
 ];
 
@@ -146,8 +147,14 @@ export const chamados: ChamadoDetalhe[] = seedChamados.map(
       urgencia,
       categoriaId,
       categoriaNome: nomeCategoria(categoriaId),
-      solicitanteId,
+      criadorId: solicitanteId,
+      criadorNome: nomeUsuario(solicitanteId)!,
+      solicitanteId: null,
       solicitanteNome: nomeUsuario(solicitanteId)!,
+      solicitante: null,
+      redmineNumero: null,
+      podeAssumir: true,
+      redmine: null,
       grupoId,
       grupoNome: grupos.find((g) => g.id === grupoId)?.nome ?? null,
       tecnicoId,
@@ -168,7 +175,7 @@ export const chamados: ChamadoDetalhe[] = seedChamados.map(
             ]
           : [],
       comentarios: [
-        { id: id * 10 + 1, chamadoId: id, autorId: solicitanteId, autorNome: nomeUsuario(solicitanteId)!, autorPapel: 'Solicitante', conteudo: 'Vários usuários do setor não estão conseguindo processar as notas fiscais. O sistema apresenta "Erro 503 Service Unavailable".', interno: false, criadoEm: ago(abertoHa - 5) },
+        { id: id * 10 + 1, chamadoId: id, autorId: solicitanteId, autorNome: nomeUsuario(solicitanteId)!, autorPapel: 'Criador', conteudo: 'Vários usuários do setor não estão conseguindo processar as notas fiscais. O sistema apresenta "Erro 503 Service Unavailable".', interno: false, criadoEm: ago(abertoHa - 5) },
         ...(tecnicoId
           ? [{ id: id * 10 + 2, chamadoId: id, autorId: tecnicoId, autorNome: nomeUsuario(tecnicoId)!, autorPapel: 'Técnico', conteudo: 'Estamos reiniciando os clusters de réplica para verificar se a inconsistência persiste. O log de erro aponta para um timeout no storage principal.', interno: true, criadoEm: ago(Math.max(abertoHa - 60, 10)) }]
           : []),
@@ -188,6 +195,11 @@ export const chamados: ChamadoDetalhe[] = seedChamados.map(
     };
   },
 );
+
+export const solicitantes: Solicitante[] = [
+  { id: 1, tipo: 'EXTERNO', nome: 'Paula Nogueira', cpf: '12345678909', email: 'paula.nogueira@exemplo.com.br', departamentoId: null, departamentoNome: null, status: 'ATIVO', origem: 'MANUAL' },
+  { id: 2, tipo: 'INTERNO', nome: 'João Silva', cpf: null, email: 'joao.silva@empresa.com.br', departamentoId: 3, departamentoNome: 'Financeiro', status: 'ATIVO', origem: 'MANUAL' },
+];
 
 export const ativos: AtivoDetalhe[] = [
   ['ASSET-4829', 'MacBook Pro 14" M2', 'NOTEBOOK', 'C02FX4JHMD6M', 'Ricardo Andrade', 'EM_USO', 'Sede - São Paulo', 'Apple', 'MacBook Pro 14', 96],

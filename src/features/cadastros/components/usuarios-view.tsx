@@ -32,7 +32,7 @@ import type { Papel, StatusUsuario, Usuario, UsuarioInput } from '@/types';
 import { usuariosService, type UsuarioFiltros } from '../cadastros.service';
 import { useCreateUsuario, useDepartamentoOptions, useUpdateUsuario, useUsuariosContagens, useUsuariosPagina } from '../use-cadastros';
 
-const PAPEL_TONE: Record<Papel, BadgeTone> = { ADMIN: 'dark', GESTOR: 'pendente', TECNICO: 'primary', SOLICITANTE: 'neutral' };
+const PAPEL_TONE: Record<Papel, BadgeTone> = { ADMIN: 'dark', GESTOR: 'pendente', TECNICO: 'primary', CRIADOR: 'neutral' };
 const PAPEIS = (Object.keys(PAPEL_TONE) as Papel[]).map((p) => ({ value: p, label: PAPEL_LABEL[p] }));
 const STATUS_USUARIO: Record<StatusUsuario, { label: string; tone: BadgeTone }> = {
   ATIVO: { label: 'Ativo', tone: 'success' },
@@ -40,7 +40,7 @@ const STATUS_USUARIO: Record<StatusUsuario, { label: string; tone: BadgeTone }> 
   PENDENTE_CONFIRMACAO: { label: 'Pendente', tone: 'pendente' },
 };
 const STATUS_OPTIONS = (Object.keys(STATUS_USUARIO) as StatusUsuario[]).map((s) => ({ value: s, label: STATUS_USUARIO[s].label }));
-const EMPTY: UsuarioInput = { nome: '', email: '', cargo: '', departamentoId: null, papeis: ['SOLICITANTE'], status: 'ATIVO', senha: '' };
+const EMPTY: UsuarioInput = { nome: '', email: '', cargo: '', departamentoId: null, papeis: ['CRIADOR'], status: 'ATIVO', senha: '' };
 const INITIAL: UsuarioFiltros = { page: 1, pageSize: 10, search: '', departamentoId: '', papel: '', status: '' };
 
 function validar(form: UsuarioInput, novo: boolean) {
@@ -247,7 +247,7 @@ export function UsuariosView() {
           <Field
             label="Perfil de acesso"
             required
-            hint={editandoASiMesmo ? 'Você não pode alterar o próprio perfil.' : 'Hierárquico: Administrador > Gestor > Técnico > Solicitante.'}
+            hint={editandoASiMesmo ? 'Você não pode alterar o próprio perfil.' : 'Hierárquico: Administrador > Gestor > Técnico > Criador.'}
             className="sm:col-span-2"
           >
             {(id) => <Select id={id} options={PAPEIS} value={form.papeis[0]} disabled={editandoASiMesmo} onChange={(e) => setForm({ ...form, papeis: [e.target.value as Papel] })} />}

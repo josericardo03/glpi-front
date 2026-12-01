@@ -12,8 +12,10 @@ import {
   CheckCircle2,
   CheckSquare,
   Clock,
+  Contact,
   Database,
   GitPullRequestArrow,
+  Hand,
   History,
   Link2,
   MessageSquare,
@@ -23,6 +25,7 @@ import {
   RotateCcw,
   Server,
   ShieldAlert,
+  SquareKanban,
   UserRound,
 } from 'lucide-react';
 import {
@@ -54,14 +57,16 @@ import { SolicitarAprovacaoModal } from '@/features/aprovacoes/solicitar-aprovac
 import { MudancaModal } from '@/features/itil/components/mudanca-modal';
 import { ProblemaModal } from '@/features/itil/components/problema-modal';
 import { statusItil } from '@/features/itil/status';
-import { useAtualizarStatus, useChamado, usePausar, useRetomar } from '../hooks/use-chamados';
+import { TIPO_SOLICITANTE } from '@/features/solicitantes/solicitante-meta';
+import { useAssumir, useAtualizarStatus, useChamado, usePausar, useRetomar } from '../hooks/use-chamados';
 import { isFinalizado, MOTIVOS_PAUSA, PriorityBadge, slaState, STATUS_OPTIONS, StatusBadge, TRANSICOES } from './chamado-badges';
 import { AtribuirModal } from './atribuir-modal';
 import { CsatCard } from './csat-card';
+import { RedmineTab } from './redmine-tab';
 import { VincularAtivoModal } from './vincular-ativo-modal';
 import { AnexosTab, FollowupsTab, HistoricoTab, WorklogsTab } from './workspace-tabs';
 
-type Tab = 'followups' | 'anexos' | 'worklogs' | 'historico';
+type Tab = 'followups' | 'anexos' | 'worklogs' | 'redmine' | 'historico';
 
 export function ChamadoWorkspace({ id }: { id: number }) {
   const { data: c, isLoading, isError, error, refetch } = useChamado(id);
@@ -79,6 +84,7 @@ export function ChamadoWorkspace({ id }: { id: number }) {
   const atualizar = useAtualizarStatus();
   const pausar = usePausar(id);
   const retomar = useRetomar(id);
+  const assumir = useAssumir();
   const { hasRole, user } = useAuth();
   const tecnico = hasRole('TECNICO');
   const gestor = hasRole('GESTOR');
@@ -93,7 +99,7 @@ export function ChamadoWorkspace({ id }: { id: number }) {
           title={status === 403 ? 'Acesso não permitido' : 'Chamado não encontrado'}
           description={
             status === 403
-              ? `O chamado #${id} pertence a outro solicitante. Você só pode visualizar os chamados que abriu.`
+              ? `O chamado #${id} foi aberto por outra pessoa. Você só pode visualizar os chamados que abriu.`
               : `O chamado #${id} não existe ou foi removido.`
           }
           action={
@@ -108,11 +114,12 @@ export function ChamadoWorkspace({ id }: { id: number }) {
   if (isError || !c) return <ErrorState message={getErrorMessage(error)} onRetry={refetch} />;
 
   const finalizado = isFinalizado(c.status);
-  const dono = user?.id === c.solicitanteId;
+  const dono = user?.id === c.criadorId;
   const podeAvaliar = dono && (c.status === 'RESOLVIDO' || c.status === 'CONCLUIDO');
-  /** O dono confirma a solução (conclui) ou reabre o chamado resolvido. */
+  /** Quem abriu confirma a solução (conclui) ou reabre o chamado resolvido. */
   const podeEncerrar = dono && c.status === 'RESOLVIDO';
   const pausado = c.status === 'PENDENTE';
+  const podeAssumir = c.podeAssumir;
   const itens = c.itensConfiguracao ?? [];
   const temSla = c.slaRestanteMin !== null && c.slaTotalMin !== null;
   const sla = temSla ? slaState(c.slaRestanteMin!, c.slaTotalMin!) : null;
@@ -138,7 +145,8 @@ export function ChamadoWorkspace({ id }: { id: number }) {
               <span className="text-brand-primary">#{c.id}</span> {c.titulo}
             </h1>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-brand-muted">
-              <span className="flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5" /> Solicitante: {c.solicitanteNome}</span>
+              <span className="flex items-center gap-1.5"><Contact className="h-3.5 w-3.5" /> Solicitante: {c.solicitanteNome}</span>
+              <span className="flex items-center gap-1.5"><UserRound className="h-3.5 w-3.5" /> Aberto por: {c.criadorNome}</span>
               <span className="flex items-center gap-1.5"><CalendarDays className="h-3.5 w-3.5" /> Aberto em: {formatDateTime(c.abertoEm)}</span>
               {c.prazoResposta && (
                 <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> Primeira resposta até: {formatDateTime(c.prazoResposta)}</span>
@@ -193,6 +201,9 @@ export function ChamadoWorkspace({ id }: { id: number }) {
               ...(tecnico
                 ? [{ value: 'worklogs' as const, label: 'Worklogs', icon: <Clock className="h-4 w-4" />, count: c.worklogs.length }]
                 : []),
+              ...(tecnico || c.redmine
+                ? [{ value: 'redmine' as const, label: c.redmine ? `Redmine #${c.redmine.numero}` : 'Redmine', icon: <SquareKanban className="h-4 w-4" /> }]
+                : []),
               { value: 'historico', label: 'Histórico', icon: <History className="h-4 w-4" />, count: c.historico.length },
             ]}
             aria-label="Seções do chamado"
@@ -218,6 +229,7 @@ export function ChamadoWorkspace({ id }: { id: number }) {
                 <WorklogsTab chamado={c} />
               </div>
             )}
+            {tab === 'redmine' && <RedmineTab chamado={c} podeEditar={tecnico} />}
             {tab === 'historico' && <HistoricoTab chamado={c} />}
           </CardBody>
         </Card>
@@ -225,7 +237,7 @@ export function ChamadoWorkspace({ id }: { id: number }) {
         <aside className="space-y-6">
           {podeEncerrar && (
             <Card className="border-emerald-200">
-              <CardHeader title="A solução resolveu o problema?" description="Confirme para concluir o chamado ou reabra se o problema continua." />
+              <CardHeader title="A solução resolveu o problema?" description="Confirme com o solicitante: conclua o chamado ou reabra se o problema continua." />
               <CardBody className="space-y-2">
                 <Button className="w-full" icon={<CheckCircle2 className="h-4 w-4" />} loading={atualizar.isPending} onClick={() => atualizar.mutate({ id, input: { status: 'CONCLUIDO' } })}>
                   Confirmar conclusão
@@ -290,6 +302,29 @@ export function ChamadoWorkspace({ id }: { id: number }) {
           )}
 
           <Card>
+            <CardHeader title="Solicitante" />
+            <CardBody className="space-y-2">
+              <div className="flex items-center gap-3">
+                <Avatar name={c.solicitanteNome} size="md" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-brand-darker">{c.solicitanteNome}</p>
+                  {c.solicitante?.email && (
+                    <a href={`mailto:${c.solicitante.email}`} className="block truncate text-xs text-brand-primary hover:underline">{c.solicitante.email}</a>
+                  )}
+                </div>
+              </div>
+              {c.solicitante ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge tone={TIPO_SOLICITANTE[c.solicitante.tipo].tone}>{TIPO_SOLICITANTE[c.solicitante.tipo].label}</Badge>
+                  {c.solicitante.setor && <span className="text-xs text-brand-muted">{c.solicitante.setor}</span>}
+                </div>
+              ) : (
+                <p className="text-xs text-brand-muted">Chamado sem solicitante cadastrado: consta quem o abriu.</p>
+              )}
+            </CardBody>
+          </Card>
+
+          <Card>
             <CardHeader title="Atribuição" />
             <CardBody className="space-y-4">
               <div>
@@ -315,6 +350,11 @@ export function ChamadoWorkspace({ id }: { id: number }) {
                   <p className="text-sm italic text-brand-muted">Nenhum técnico atribuído</p>
                 )}
               </div>
+              {podeAssumir && (
+                <Button className="w-full" icon={<Hand className="h-4 w-4" />} loading={assumir.isPending} onClick={() => assumir.mutate(id)}>
+                  Assumir chamado
+                </Button>
+              )}
               {tecnico && recursos.atribuicaoTecnico && (
                 <Button variant="ghost" size="sm" className="w-full uppercase tracking-wide" icon={<ArrowLeftRight className="h-4 w-4" />} onClick={() => setReatribuir(true)}>
                   Reatribuir Técnico
@@ -390,7 +430,7 @@ export function ChamadoWorkspace({ id }: { id: number }) {
         open={resolverOpen}
         onClose={() => setResolverOpen(false)}
         title="Resolver chamado"
-        description="Descreva a solução aplicada. O solicitante poderá concluir o chamado em seguida."
+        description="Descreva a solução aplicada. Quem abriu o chamado poderá confirmar a conclusão em seguida."
         size="sm"
         footer={
           <>
