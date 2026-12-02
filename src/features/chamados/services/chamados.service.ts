@@ -12,6 +12,7 @@ import type {
   ChamadoDetalhe,
   ChamadoFiltros,
   ChamadoInput,
+  DestinosChamado,
   Comentario,
   CsatInput,
   MotivoPausa,
@@ -107,6 +108,17 @@ export const chamadosService = {
     );
   },
 
+  destinos: () =>
+    request<DestinosChamado>(
+      () => data(api.get<DestinosChamado>('/grupos-suporte/destinos')),
+      () => ({
+        grupos: db.grupos
+          .filter((g) => g.status === 'ATIVO')
+          .map((g) => ({ id: g.id, nome: g.nome, membros: g.membros.map((m) => ({ id: m.usuarioId, nome: m.nome })) })),
+        tecnicos: db.tecnicos.map((t) => ({ id: t.id, nome: t.nome })),
+      }),
+    ),
+
   get: (id: number) =>
     request<ChamadoDetalhe>(
       async () => {
@@ -129,6 +141,8 @@ export const chamadosService = {
             origem: input.origem,
             prioridade: calcularPrioridade(input.impacto, input.urgencia),
             ...(input.ativoAfetadoId && { id_ativo_afetado: input.ativoAfetadoId }),
+            ...(input.grupoId && { id_grupo_responsavel: input.grupoId }),
+            ...(input.tecnicoId && { id_tecnico_atribuido: input.tecnicoId }),
           }),
         );
         return { id: r.id };

@@ -4,11 +4,13 @@ import type { SolicitanteInput, TipoSolicitante } from '@/types';
 
 export const TIPO_SOLICITANTE: Record<TipoSolicitante, { label: string; tone: BadgeTone; descricao: string }> = {
   EXTERNO: { label: 'Usuário externo', tone: 'pendente', descricao: 'Pessoa de fora da organização.' },
-  INTERNO: { label: 'Usuário interno', tone: 'primary', descricao: 'Pessoa da organização. No futuro, virá do AD.' },
+  INTERNO: { label: 'Usuário interno', tone: 'primary', descricao: 'Pessoa da organização, trazida do AD. Não é cadastrada aqui.' },
   INTERNO_SEM_CADASTRO: { label: 'Interno sem cadastro', tone: 'neutral', descricao: 'Pessoa da organização que não está no AD.' },
 };
 
 export const TIPOS_SOLICITANTE = Object.keys(TIPO_SOLICITANTE) as TipoSolicitante[];
+/** O usuário interno vem do AD; à mão só se cadastram estes. */
+export const TIPOS_CADASTRAVEIS: TipoSolicitante[] = ['EXTERNO', 'INTERNO_SEM_CADASTRO'];
 
 const digitos = (v: string) => v.replace(/\D/g, '');
 

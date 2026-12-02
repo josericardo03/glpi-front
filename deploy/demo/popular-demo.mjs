@@ -531,13 +531,18 @@ async function popular(db, idCliente) {
   const pessoas = {};
   for (const [i, [chave, nome, tipo, setor]] of SOLICITANTES.entries()) {
     const externo = tipo === 'EXTERNO';
-    const r = await api(token['julia.amaral'], 'POST', '/solicitantes', {
-      tipo,
-      nome,
-      email: externo ? `${chave}@example.com` : email(chave),
-      cpf: cpfFicticio(i),
-      ...(setor ? { id_departamento: deptos[setor] } : {}),
-    });
+    const dados = { email: externo ? `${chave}@example.com` : email(chave), cpf: cpfFicticio(i) };
+    if (tipo === 'INTERNO') {
+      // Internos não se cadastram pela tela: no sistema real virão do AD. Aqui são gravados como se tivessem vindo.
+      const r = await db.query(
+        `INSERT INTO solicitantes (id_cliente, tipo, nome, cpf, email, id_departamento, origem, id_externo)
+         VALUES ($1, 'INTERNO', $2, $3, $4, $5, 'AD', $6) RETURNING id`,
+        [idCliente, nome, dados.cpf, dados.email, deptos[setor] ?? null, `demo-${chave}`],
+      );
+      pessoas[chave] = r.rows[0].id;
+      continue;
+    }
+    const r = await api(token['julia.amaral'], 'POST', '/solicitantes', { tipo, nome, ...dados, ...(setor ? { id_departamento: deptos[setor] } : {}) });
     pessoas[chave] = r.id;
   }
 

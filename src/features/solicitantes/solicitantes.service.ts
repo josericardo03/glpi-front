@@ -33,6 +33,9 @@ const corpo = (i: SolicitanteInput) => ({
   ...(i.status && { status: i.status }),
 });
 
+/** Dados do interno vêm do AD: dele só se altera o status. */
+const corpoEdicao = (i: SolicitanteInput) => (i.tipo === 'INTERNO' ? { status: i.status } : corpo(i));
+
 function filtrarMock(f: SolicitanteFiltros) {
   const digitos = f.search?.replace(/\D/g, '');
   return db.solicitantes
@@ -89,7 +92,7 @@ export const solicitantesService = {
 
   atualizar: (id: ID, input: SolicitanteInput) =>
     request<Solicitante>(
-      async () => toSolicitante(await data(api.patch<ApiSolicitante>(`/solicitantes/${id}`, corpo(input)))),
+      async () => toSolicitante(await data(api.patch<ApiSolicitante>(`/solicitantes/${id}`, corpoEdicao(input)))),
       () => {
         const i = db.solicitantes.findIndex((s) => s.id === id);
         if (i < 0) throw new Error('Solicitante não encontrado (HTTP 404).');

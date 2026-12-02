@@ -45,7 +45,7 @@ export function SolicitantePicker({ value, onChange, error }: Props) {
 
   return (
     <div className="space-y-2">
-      <Field label="Solicitante" required error={error} hint="Pessoa atendida. Busque por nome, CPF ou e-mail.">
+      <Field label="Solicitante" required error={error} hint="Pessoa atendida. Busque por nome, CPF ou e-mail. Os internos vêm do AD.">
         {(id) => (
           <SearchInput
             id={id}
@@ -62,7 +62,7 @@ export function SolicitantePicker({ value, onChange, error }: Props) {
           {isError ? (
             <p role="alert" className="text-xs text-status-critica">{getErrorMessage(erroBusca)}</p>
           ) : !resultados.length ? (
-            <p className="text-xs text-brand-muted">{isFetching ? 'Buscando...' : 'Ninguém encontrado. Cadastre abaixo.'}</p>
+            <p className="text-xs text-brand-muted">{isFetching ? 'Buscando...' : 'Ninguém encontrado. Externos e internos sem cadastro podem ser cadastrados abaixo.'}</p>
           ) : (
             <ul className="divide-y divide-brand-border overflow-hidden rounded-md border border-brand-border">
               {resultados.map((s) => (

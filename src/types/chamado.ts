@@ -169,6 +169,13 @@ export interface ChamadoDetalhe extends Chamado {
   redmine: { numero: number; url: string | null; link: string | null } | null;
 }
 
+/** Opções de encaminhamento na abertura (`GET /grupos-suporte/destinos`). */
+export interface DestinosChamado {
+  grupos: { id: ID; nome: string; membros: { id: ID; nome: string }[] }[];
+  /** Todos os técnicos ativos, para quando nenhum grupo é escolhido. */
+  tecnicos: { id: ID; nome: string }[];
+}
+
 export interface Tecnico {
   id: ID;
   nome: string;

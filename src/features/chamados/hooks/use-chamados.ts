@@ -78,6 +78,9 @@ export function useKanbanChamados(f: ChamadoFiltros, enabled: boolean) {
   });
 }
 
+/** Grupos e técnicos para encaminhar o chamado já na abertura. */
+export const useDestinos = () => useQuery({ queryKey: ['chamados', 'destinos'], queryFn: chamadosService.destinos, staleTime: 5 * 60_000 });
+
 export const useChamado = (id: number) =>
   useQuery({ queryKey: chamadosKeys.detail(id), queryFn: () => chamadosService.get(id), enabled: Number.isInteger(id) && id > 0 });
 

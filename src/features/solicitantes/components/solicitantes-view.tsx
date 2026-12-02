@@ -60,7 +60,7 @@ export function SolicitantesView() {
         header: <span className="sr-only">Ações</span>,
         align: 'right',
         cell: (s) => (
-          <Button variant="ghost" size="icon" onClick={() => setEditando(s)} aria-label={`Editar ${s.nome}`}>
+          <Button variant="ghost" size="icon" onClick={() => setEditando(s)} aria-label={s.tipo === 'INTERNO' ? `Ver ${s.nome}` : `Editar ${s.nome}`}>
             <Pencil className="h-4 w-4" />
           </Button>
         ),
@@ -91,7 +91,7 @@ export function SolicitantesView() {
     <>
       <PageHeader
         title="Solicitantes"
-        description="Pessoas atendidas pelos chamados. Elas não acessam o sistema."
+        description="Pessoas atendidas pelos chamados. Elas não acessam o sistema. Os usuários internos vêm do AD."
         actions={
           <Button size="lg" icon={<UserPlus className="h-4 w-4" />} onClick={() => setEditando('novo')}>
             Novo solicitante

@@ -24,7 +24,7 @@ import { useAtivos } from '@/features/ativos/use-ativos';
 import { useCategoriaOptions, useCategorias } from '@/features/cadastros/use-cadastros';
 import { SolicitantePicker } from '@/features/solicitantes/components/solicitante-picker';
 import type { ChamadoInput, Nivel, Origem, Solicitante, TipoChamado } from '@/types';
-import { useCreateChamado } from '../hooks/use-chamados';
+import { useCreateChamado, useDestinos } from '../hooks/use-chamados';
 import { ANEXO_EXTENSOES, ANEXO_MAX_MB } from '../utils/anexos';
 import { calcularPrioridade, categoriaAceitaTipo, politicaAplicavel } from '../utils/prioridade';
 import { PRIORIDADE_META } from './chamado-badges';
@@ -69,6 +69,21 @@ export function NovoChamadoForm() {
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [ativoId, setAtivoId] = useState('');
   const [solicitante, setSolicitante] = useState<Solicitante | null>(null);
+  const [grupoId, setGrupoId] = useState('');
+  const [tecnicoId, setTecnicoId] = useState('');
+  const { data: destinos } = useDestinos();
+  const grupoOptions = useMemo(() => (destinos?.grupos ?? []).map((g) => ({ value: String(g.id), label: g.nome })), [destinos]);
+  // Com grupo, só quem é dele; sem grupo, qualquer técnico.
+  const tecnicoOptions = useMemo(() => {
+    const lista = grupoId ? destinos?.grupos.find((g) => g.id === Number(grupoId))?.membros : destinos?.tecnicos;
+    return (lista ?? []).map((t) => ({ value: String(t.id), label: t.nome }));
+  }, [destinos, grupoId]);
+
+  function trocarGrupo(novo: string) {
+    setGrupoId(novo);
+    const membros = destinos?.grupos.find((g) => g.id === Number(novo))?.membros;
+    if (novo && tecnicoId && !membros?.some((m) => m.id === Number(tecnicoId))) setTecnicoId('');
+  }
   const [errors, setErrors] = useState<Errors>({});
 
   const { data: ativos } = useAtivos();
@@ -121,8 +136,8 @@ export function NovoChamadoForm() {
       urgencia,
       categoriaId: Number(categoriaId),
       solicitanteId: solicitante.id,
-      grupoId: null,
-      tecnicoId: null,
+      grupoId: grupoId ? Number(grupoId) : null,
+      tecnicoId: tecnicoId ? Number(tecnicoId) : null,
       ativoAfetadoId: ativoId ? Number(ativoId) : null,
     };
     create.mutate({ input, arquivos }, { onSuccess: (c) => router.push(`/chamados/${c.id}`) });
@@ -189,6 +204,12 @@ export function NovoChamadoForm() {
               <SolicitantePicker value={solicitante} onChange={setSolicitante} error={solicitante ? undefined : errors.solicitante} />
               <Field label="Categoria" required error={errors.categoriaId} hint={`Somente categorias válidas para ${tipo === 'INCIDENTE' ? 'incidentes' : 'requisições'}.`}>
                 {(id) => <Select id={id} placeholder="Selecione uma categoria..." options={categorias} value={categoriaId} onChange={(e) => setCategoriaId(e.target.value)} invalid={!!errors.categoriaId} />}
+              </Field>
+              <Field label="Encaminhar para o grupo" hint="Opcional. Sem grupo, o chamado vai para a Triagem.">
+                {(id) => <Select id={id} placeholder="Nenhum (Triagem)" options={grupoOptions} value={grupoId} onChange={(e) => trocarGrupo(e.target.value)} />}
+              </Field>
+              <Field label="Técnico" hint={grupoId ? 'Opcional. Só aparecem integrantes do grupo escolhido.' : 'Opcional. Para alguém em específico.'}>
+                {(id) => <Select id={id} placeholder="Ninguém em específico" options={tecnicoOptions} value={tecnicoId} onChange={(e) => setTecnicoId(e.target.value)} disabled={!tecnicoOptions.length} />}
               </Field>
               {!!ativoOptions.length && (
                 <Field label="Ativo afetado" hint={hasRole('TECNICO') ? 'Opcional: equipamento relacionado ao chamado.' : 'Opcional: um dos equipamentos sob sua responsabilidade.'}>
