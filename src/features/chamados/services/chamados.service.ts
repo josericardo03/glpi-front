@@ -143,6 +143,7 @@ export const chamadosService = {
             ...(input.ativoAfetadoId && { id_ativo_afetado: input.ativoAfetadoId }),
             ...(input.grupoId && { id_grupo_responsavel: input.grupoId }),
             ...(input.tecnicoId && { id_tecnico_atribuido: input.tecnicoId }),
+            ...(input.redmine?.trim() && { redmine: input.redmine.trim() }),
           }),
         );
         return { id: r.id };
@@ -169,7 +170,7 @@ export const chamadosService = {
           criadorNome: criador.nome,
           solicitanteNome: pessoa.nome,
           solicitante: { tipo: pessoa.tipo, login: pessoa.login, email: pessoa.email, setor: pessoa.departamentoNome },
-          redmineNumero: null,
+          redmineNumero: Number(/(\d+)\/?$/.exec(input.redmine ?? '')?.[1]) || null,
           podeAssumir: true,
           redmine: null,
           grupoNome: db.grupos.find((g) => g.id === input.grupoId)?.nome ?? null,

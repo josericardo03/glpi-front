@@ -73,6 +73,8 @@ export interface ChamadoInput {
   grupoId: ID | null;
   tecnicoId: ID | null;
   ativoAfetadoId: ID | null;
+  /** Número ou link do chamado no Redmine (opcional). */
+  redmine?: string;
 }
 
 /** `POST /pesquisas-csat`: só para quem abriu o chamado, uma vez, com o chamado resolvido ou concluído. */

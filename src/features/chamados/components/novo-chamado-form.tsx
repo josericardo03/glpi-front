@@ -49,7 +49,10 @@ const URGENCIAS = [
 
 const DESCRICAO_MAX = 10000;
 
-type Errors = Partial<Record<'titulo' | 'descricao' | 'categoriaId' | 'solicitante', string>>;
+type Errors = Partial<Record<'titulo' | 'descricao' | 'categoriaId' | 'solicitante' | 'redmine', string>>;
+
+/** Mesmo formato aceito pela API: "1234", "#1234" ou o link .../issues/1234. */
+const redmineValido = (v: string) => /^#?\d+$/.test(v) || /^https?:\/\/\S+\/issues\/\d+/i.test(v);
 
 export function NovoChamadoForm() {
   const router = useRouter();
@@ -70,6 +73,7 @@ export function NovoChamadoForm() {
   const [ativoId, setAtivoId] = useState('');
   const [solicitante, setSolicitante] = useState<Solicitante | null>(null);
   const [grupoId, setGrupoId] = useState('');
+  const [redmine, setRedmine] = useState('');
   const [tecnicoId, setTecnicoId] = useState('');
   const { data: destinos } = useDestinos();
   const grupoOptions = useMemo(() => (destinos?.grupos ?? []).map((g) => ({ value: String(g.id), label: g.nome })), [destinos]);
@@ -112,6 +116,7 @@ export function NovoChamadoForm() {
     if (descricao.trim().length < 10) e.descricao = 'Descreva o problema com mais detalhes.';
     if (!categoriaId) e.categoriaId = 'Selecione uma categoria.';
     if (!solicitante) e.solicitante = 'Escolha ou cadastre o solicitante.';
+    if (redmine.trim() && !redmineValido(redmine.trim())) e.redmine = 'Informe o número ou o link do chamado no Redmine.';
     return e;
   }
 
@@ -139,6 +144,7 @@ export function NovoChamadoForm() {
       grupoId: grupoId ? Number(grupoId) : null,
       tecnicoId: tecnicoId ? Number(tecnicoId) : null,
       ativoAfetadoId: ativoId ? Number(ativoId) : null,
+      redmine: redmine.trim() || undefined,
     };
     create.mutate({ input, arquivos }, { onSuccess: (c) => router.push(`/chamados/${c.id}`) });
   }
@@ -210,6 +216,9 @@ export function NovoChamadoForm() {
               </Field>
               <Field label="Técnico" hint={grupoId ? 'Opcional. Só aparecem integrantes do grupo escolhido.' : 'Opcional. Para alguém em específico.'}>
                 {(id) => <Select id={id} placeholder="Ninguém em específico" options={tecnicoOptions} value={tecnicoId} onChange={(e) => setTecnicoId(e.target.value)} disabled={!tecnicoOptions.length} />}
+              </Field>
+              <Field label="Chamado no Redmine" error={errors.redmine} hint="Opcional. Número ou link do chamado (…/issues/1234).">
+                {(id) => <Input id={id} maxLength={500} autoComplete="off" placeholder="Ex.: 1234" value={redmine} onChange={(e) => setRedmine(e.target.value)} invalid={!!errors.redmine} />}
               </Field>
               {!!ativoOptions.length && (
                 <Field label="Ativo afetado" hint={hasRole('TECNICO') ? 'Opcional: equipamento relacionado ao chamado.' : 'Opcional: um dos equipamentos sob sua responsabilidade.'}>
