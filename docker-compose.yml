@@ -27,6 +27,13 @@ services:
       APP_URL: ${APP_URL:-}
       # Endereço do Redmine, para o vínculo feito só com o número virar link (ex.: https://redmine.orgao.gov.br).
       REDMINE_URL: ${REDMINE_URL:-}
+      # AD: com os quatro preenchidos, os usuários internos são sincronizados todo dia (e pelo botão na tela).
+      LDAP_URL: ${LDAP_URL:-}
+      LDAP_BASE_DN: ${LDAP_BASE_DN:-}
+      LDAP_USUARIO: ${LDAP_USUARIO:-}
+      LDAP_SENHA: ${LDAP_SENHA:-}
+      LDAP_ID_CLIENTE: ${LDAP_ID_CLIENTE:-}
+      LDAP_HORA: ${LDAP_HORA:-2}
       CORS_ORIGIN: ${CORS_ORIGIN:-}
       INTEGRACOES_SECRET: ${INTEGRACOES_SECRET:-}
       METRICS_TOKEN: ${METRICS_TOKEN:-}

@@ -25,6 +25,8 @@ import type { Solicitante, SolicitanteFiltros, TipoSolicitante } from '@/types';
 import { formatCpf, TIPO_SOLICITANTE, TIPOS_SOLICITANTE } from '../solicitante-meta';
 import { solicitantesService } from '../solicitantes.service';
 import { useSolicitantes } from '../use-solicitantes';
+import { SincronizarAd } from './sincronizar-ad';
+import { useAuth } from '@/features/auth/auth-provider';
 import { SolicitanteModal } from './solicitante-modal';
 
 const ABAS: { value: TipoSolicitante | ''; label: string }[] = [
@@ -47,13 +49,14 @@ export function SolicitantesView() {
   const [editando, setEditando] = useState<Solicitante | 'novo' | null>(null);
   const [exportando, setExportando] = useState(false);
   const toast = useToast();
+  const { hasRole } = useAuth();
 
   const columns = useMemo<Column<Solicitante>[]>(
     () => [
-      { key: 'nome', header: 'Nome', cell: (s) => <UserCell name={s.nome} subtitle={s.email ?? 'Sem e-mail'} /> },
+      { key: 'nome', header: 'Nome', cell: (s) => <UserCell name={s.nome} subtitle={[s.login, s.email].filter(Boolean).join(' · ') || 'Sem e-mail'} /> },
       { key: 'tipo', header: 'Tipo', cell: (s) => <Badge tone={TIPO_SOLICITANTE[s.tipo].tone}>{TIPO_SOLICITANTE[s.tipo].label}</Badge> },
       { key: 'cpf', header: 'CPF', cell: (s) => <span className="whitespace-nowrap font-mono text-sm">{s.cpf ? formatCpf(s.cpf) : '—'}</span> },
-      { key: 'setor', header: 'Setor', cell: (s) => s.departamentoNome ?? '—' },
+      { key: 'setor', header: 'Setor', cell: (s) => s.departamentoNome ?? (s.setorAd ? <span title="Como está no AD; não corresponde a um departamento cadastrado">{s.setorAd} <span className="text-xs text-brand-muted">(AD)</span></span> : '—') },
       { key: 'status', header: 'Status', cell: (s) => <Badge tone={s.status === 'ATIVO' ? 'success' : 'neutral'} dot>{s.status === 'ATIVO' ? 'Ativo' : 'Inativo'}</Badge> },
       {
         key: 'acoes',
@@ -77,7 +80,8 @@ export function SolicitantesView() {
         { header: 'Tipo', value: (s) => TIPO_SOLICITANTE[s.tipo].label },
         { header: 'CPF', value: (s) => (s.cpf ? formatCpf(s.cpf) : '') },
         { header: 'E-mail', value: (s) => s.email },
-        { header: 'Setor', value: (s) => s.departamentoNome },
+        { header: 'Login', value: (s) => s.login },
+        { header: 'Setor', value: (s) => s.departamentoNome ?? s.setorAd },
         { header: 'Status', value: (s) => (s.status === 'ATIVO' ? 'Ativo' : 'Inativo') },
       ]);
     } catch (e) {
@@ -93,9 +97,12 @@ export function SolicitantesView() {
         title="Solicitantes"
         description="Pessoas atendidas pelos chamados. Elas não acessam o sistema. Os usuários internos vêm do AD."
         actions={
-          <Button size="lg" icon={<UserPlus className="h-4 w-4" />} onClick={() => setEditando('novo')}>
-            Novo solicitante
-          </Button>
+          <>
+            {hasRole('ADMIN') && <SincronizarAd />}
+            <Button size="lg" icon={<UserPlus className="h-4 w-4" />} onClick={() => setEditando('novo')}>
+              Novo solicitante
+            </Button>
+          </>
         }
       />
 
@@ -111,7 +118,7 @@ export function SolicitantesView() {
           </>
         }
       >
-        <Field label="Buscar">{(id) => <SearchInput id={id} placeholder="Nome, CPF ou e-mail" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}</Field>
+        <Field label="Buscar">{(id) => <SearchInput id={id} placeholder="Nome, login, CPF ou e-mail" value={filters.search} onChange={(e) => setFilter('search', e.target.value)} />}</Field>
         <Field label="Status">
           {(id) => <Select id={id} placeholder="Todos" options={STATUS} value={filters.status} onChange={(e) => setFilter('status', e.target.value as SolicitanteFiltros['status'])} />}
         </Field>

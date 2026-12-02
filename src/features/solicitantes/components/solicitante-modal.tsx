@@ -81,7 +81,7 @@ export function SolicitanteModal({ open, solicitante, inicial, onClose, onSaved 
       open={open}
       onClose={onClose}
       title={interno ? 'Usuário interno' : solicitante ? 'Editar solicitante' : 'Novo solicitante'}
-      description={interno ? 'Dados trazidos do AD. Aqui só é possível ativar ou inativar.' : 'O solicitante é a pessoa atendida. Ele não recebe senha nem acessa o sistema. Usuários internos vêm do AD.'}
+      description={interno ? `Dados trazidos do AD${solicitante?.login ? ` (login ${solicitante.login})` : ''}. Aqui o gestor só define o setor, quando o AD não informa.` : 'O solicitante é a pessoa atendida. Ele não recebe senha nem acessa o sistema. Usuários internos vêm do AD.'}
       size="lg"
       footer={
         <>
@@ -104,11 +104,11 @@ export function SolicitanteModal({ open, solicitante, inicial, onClose, onSaved 
           {(id) => <Input id={id} type="email" maxLength={150} autoComplete="off" disabled={interno} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />}
         </Field>
         {form.tipo !== 'EXTERNO' && (
-          <Field label="Setor" required={form.tipo === 'INTERNO_SEM_CADASTRO'} error={mostrar('departamentoId')} hint="Os setores são os departamentos cadastrados.">
-            {(id) => <Select id={id} placeholder="Selecione..." options={departamentos} disabled={interno} value={form.departamentoId ?? ''} onChange={(e) => setForm({ ...form, departamentoId: e.target.value ? Number(e.target.value) : null })} />}
+          <Field label="Setor" required={form.tipo === 'INTERNO_SEM_CADASTRO'} error={mostrar('departamentoId')} hint={interno && solicitante?.setorAd ? `No AD: ${solicitante.setorAd}` : 'Os setores são os departamentos cadastrados.'}>
+            {(id) => <Select id={id} placeholder="Selecione..." options={departamentos} disabled={interno && !hasRole('GESTOR')} value={form.departamentoId ?? ''} onChange={(e) => setForm({ ...form, departamentoId: e.target.value ? Number(e.target.value) : null })} />}
           </Field>
         )}
-        {solicitante && hasRole('GESTOR') && (
+        {solicitante && hasRole('GESTOR') && !interno && (
           <Field label="Status" hint="Inativos não aparecem na abertura de chamados.">
             {(id) => <Select id={id} options={STATUS} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as 'ATIVO' | 'INATIVO' })} />}
           </Field>

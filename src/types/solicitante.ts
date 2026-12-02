@@ -13,6 +13,10 @@ export interface Solicitante {
   departamentoId: ID | null;
   departamentoNome: string | null;
   status: 'ATIVO' | 'INATIVO';
+  /** Login de rede (só dos internos vindos do AD). */
+  login: string | null;
+  /** Setor como veio do AD, quando não corresponde a um departamento. */
+  setorAd: string | null;
   /** `AD` quando importado do diretório. */
   origem: 'MANUAL' | 'AD';
 }
@@ -24,6 +28,14 @@ export interface SolicitanteInput {
   email: string;
   departamentoId: ID | null;
   status?: 'ATIVO' | 'INATIVO';
+}
+
+export interface SituacaoAd {
+  configurado: boolean;
+  sincronizando: boolean;
+  horaAutomatica: number;
+  ultima: { concluidoEm: string; encontrados: number; criados: number; atualizados: number; inativados: number; ignorados: number } | null;
+  ultimoErro: string | null;
 }
 
 export interface SolicitanteFiltros extends PageParams {

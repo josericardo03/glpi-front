@@ -146,7 +146,7 @@ export function toChamadoDetalhe(c: ApiChamadoDetalhe, ctx: ChamadoCtx): Chamado
     pausas: c.pausas_sla.map((p) => ({ id: p.id, chamadoId: p.id_chamado, motivo: p.motivo_pausa, iniciadaEm: p.data_pausa, finalizadaEm: p.data_retomada })),
     historico: montarHistorico(c, ctx, base.criadorNome),
     solicitante: c.solicitante
-      ? { tipo: c.solicitante.tipo, email: c.solicitante.email ?? null, setor: c.solicitante.departamento?.nome ?? null }
+      ? { tipo: c.solicitante.tipo, login: c.solicitante.login ?? null, email: c.solicitante.email ?? null, setor: c.solicitante.departamento?.nome ?? c.solicitante.setor_ad ?? null }
       : null,
     redmine: c.redmine_numero ? { numero: c.redmine_numero, url: c.redmine_url ?? null, link: c.redmine_link ?? null } : null,
   };

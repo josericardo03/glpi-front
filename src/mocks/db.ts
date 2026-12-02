@@ -197,8 +197,8 @@ export const chamados: ChamadoDetalhe[] = seedChamados.map(
 );
 
 export const solicitantes: Solicitante[] = [
-  { id: 1, tipo: 'EXTERNO', nome: 'Paula Nogueira', cpf: '12345678909', email: 'paula.nogueira@exemplo.com.br', departamentoId: null, departamentoNome: null, status: 'ATIVO', origem: 'MANUAL' },
-  { id: 2, tipo: 'INTERNO', nome: 'João Silva', cpf: null, email: 'joao.silva@empresa.com.br', departamentoId: 3, departamentoNome: 'Financeiro', status: 'ATIVO', origem: 'MANUAL' },
+  { id: 1, tipo: 'EXTERNO', nome: 'Paula Nogueira', cpf: '12345678909', email: 'paula.nogueira@exemplo.com.br', departamentoId: null, departamentoNome: null, status: 'ATIVO', origem: 'MANUAL', login: null, setorAd: null },
+  { id: 2, tipo: 'INTERNO', nome: 'João Silva', cpf: null, email: 'joao.silva@empresa.com.br', departamentoId: 3, departamentoNome: 'Financeiro', status: 'ATIVO', origem: 'AD', login: 'joaosilva', setorAd: 'Financeiro' },
 ];
 
 export const ativos: AtivoDetalhe[] = [

@@ -77,6 +77,8 @@ export interface ApiSolicitante {
   departamento?: ApiRef | null;
   status: 'ATIVO' | 'INATIVO';
   origem: 'MANUAL' | 'AD';
+  login: string | null;
+  setor_ad: string | null;
 }
 
 export interface ApiChamado {
@@ -111,7 +113,7 @@ export interface ApiChamado {
   /** Listagens (`/chamados`, `/triagem`, resumo do dashboard) já trazem os nomes. */
   criador?: ApiRef | null;
   /** O detalhe do chamado traz também e-mail e setor. */
-  solicitante?: (ApiRef & { tipo: ApiSolicitante['tipo']; email?: string | null; departamento?: { nome: string } | null }) | null;
+  solicitante?: (ApiRef & { tipo: ApiSolicitante['tipo']; login?: string | null; email?: string | null; setor_ad?: string | null; departamento?: { nome: string } | null }) | null;
   tecnico?: ApiRef | null;
   grupo?: ApiRef | null;
   categoria?: (ApiRef & { nome_pai: string | null }) | null;

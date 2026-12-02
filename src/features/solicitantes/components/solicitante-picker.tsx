@@ -32,7 +32,7 @@ export function SolicitantePicker({ value, onChange, error }: Props) {
         {(id) => (
           <div id={id} className="rounded-md border border-brand-border bg-slate-50 p-3">
             <p className="text-sm font-semibold text-brand-darker">{value.nome}</p>
-            <p className="truncate text-xs text-brand-muted">{[value.email, value.departamentoNome].filter(Boolean).join(' · ') || 'Sem e-mail informado'}</p>
+            <p className="truncate text-xs text-brand-muted">{[value.login, value.email, value.departamentoNome ?? value.setorAd].filter(Boolean).join(' · ') || 'Sem e-mail informado'}</p>
             <div className="mt-2 flex items-center justify-between gap-2">
               <Badge tone={TIPO_SOLICITANTE[value.tipo].tone}>{TIPO_SOLICITANTE[value.tipo].label}</Badge>
               <Button variant="ghost" size="sm" onClick={() => onChange(null)}>Trocar</Button>
@@ -45,7 +45,7 @@ export function SolicitantePicker({ value, onChange, error }: Props) {
 
   return (
     <div className="space-y-2">
-      <Field label="Solicitante" required error={error} hint="Pessoa atendida. Busque por nome, CPF ou e-mail. Os internos vêm do AD.">
+      <Field label="Solicitante" required error={error} hint="Pessoa atendida. Busque por nome, login de rede, CPF ou e-mail. Os internos vêm do AD.">
         {(id) => (
           <SearchInput
             id={id}
@@ -77,7 +77,7 @@ export function SolicitantePicker({ value, onChange, error }: Props) {
                   >
                     <span className="block text-sm font-semibold text-brand-darker">{s.nome}</span>
                     <span className="block truncate text-xs text-brand-muted">
-                      {[TIPO_SOLICITANTE[s.tipo].label, s.cpf && formatCpf(s.cpf), s.departamentoNome].filter(Boolean).join(' · ')}
+                      {[TIPO_SOLICITANTE[s.tipo].label, s.login, s.cpf && formatCpf(s.cpf), s.departamentoNome ?? s.setorAd, s.email].filter(Boolean).join(' · ')}
                     </span>
                   </button>
                 </li>

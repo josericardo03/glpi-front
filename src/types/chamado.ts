@@ -165,7 +165,7 @@ export interface ChamadoDetalhe extends Chamado {
   problemas: VinculoItil[];
   mudancas: VinculoItil[];
   csat: CsatChamado;
-  solicitante: { tipo: TipoSolicitante; email: string | null; setor: string | null } | null;
+  solicitante: { tipo: TipoSolicitante; login: string | null; email: string | null; setor: string | null } | null;
   redmine: { numero: number; url: string | null; link: string | null } | null;
 }
 

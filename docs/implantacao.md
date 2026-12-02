@@ -58,6 +58,21 @@ prontas do `ghcr.io` em vez de construir no servidor, use `bash deploy/iniciar.s
 Para o vínculo feito só com o número do chamado virar link, acrescente no `.env`
 `REDMINE_URL=https://endereco-do-redmine` e rode `docker compose up -d`. Quem colar o link completo não precisa disso.
 
+## AD (usuários internos)
+
+Acrescente no `.env` e rode `docker compose up -d`:
+
+```bash
+LDAP_URL=ldap://matrinxa1.sema.mt.gov.br
+LDAP_BASE_DN=OU=1 - USUARIOS,OU=SEMA-MT,DC=sema,DC=mt,DC=gov,DC=br
+LDAP_USUARIO=CN=...,OU=Conta de Servicos,...   # conta de serviço só de leitura
+LDAP_SENHA=...
+```
+
+A sincronização roda todo dia a partir das 2h (`LDAP_HORA`) e pelo botão **Sincronizar com o AD** na aba
+Solicitantes (administrador). Ignora contas desativadas, logins terminados em `admin` e a pasta "Conta de Servicos".
+Teste antes se a VM alcança o AD: `timeout 5 bash -c "</dev/tcp/matrinxa1.sema.mt.gov.br/389" && echo ok`.
+
 ## Backup
 
 Roda sozinho a cada 24 h e guarda 14 dias no volume `backups`. Esse volume fica **no mesmo servidor**:

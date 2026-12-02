@@ -3,7 +3,7 @@ import type { ApiSolicitante } from '@/lib/backend/types';
 import { data, getAll, getPagina, matches, paginate, request, TETO_PAGINA } from '@/lib/http';
 import { uid } from '@/lib/utils';
 import * as db from '@/mocks/db';
-import type { ID, Paginated, Solicitante, SolicitanteFiltros, SolicitanteInput } from '@/types';
+import type { ID, Paginated, SituacaoAd, Solicitante, SolicitanteFiltros, SolicitanteInput } from '@/types';
 
 export const toSolicitante = (s: ApiSolicitante): Solicitante => ({
   id: s.id,
@@ -15,6 +15,8 @@ export const toSolicitante = (s: ApiSolicitante): Solicitante => ({
   departamentoNome: s.departamento?.nome ?? null,
   status: s.status,
   origem: s.origem,
+  login: s.login ?? null,
+  setorAd: s.setor_ad ?? null,
 });
 
 const params = (f: SolicitanteFiltros) => ({
@@ -33,15 +35,15 @@ const corpo = (i: SolicitanteInput) => ({
   ...(i.status && { status: i.status }),
 });
 
-/** Dados do interno vêm do AD: dele só se altera o status. */
-const corpoEdicao = (i: SolicitanteInput) => (i.tipo === 'INTERNO' ? { status: i.status } : corpo(i));
+/** Dados do interno vêm do AD: dele o gestor só define o setor. */
+const corpoEdicao = (i: SolicitanteInput) => (i.tipo === 'INTERNO' ? { id_departamento: i.departamentoId } : corpo(i));
 
 function filtrarMock(f: SolicitanteFiltros) {
   const digitos = f.search?.replace(/\D/g, '');
   return db.solicitantes
     .filter(
       (s) =>
-        (matches(s.nome, f.search) || matches(s.email ?? '', f.search) || (!!digitos && !!s.cpf?.includes(digitos))) &&
+        (matches(s.nome, f.search) || matches(s.email ?? '', f.search) || matches(s.login ?? '', f.search) || (!!digitos && !!s.cpf?.includes(digitos))) &&
         (!f.tipo || s.tipo === f.tipo) &&
         (!f.status || s.status === f.status),
     )
@@ -61,10 +63,45 @@ function doMock(input: SolicitanteInput, id: ID): Solicitante {
     departamentoNome: db.departamentos.find((d) => d.id === c.id_departamento)?.nome ?? null,
     status: input.status ?? 'ATIVO',
     origem: 'MANUAL',
+    login: null,
+    setorAd: null,
   };
 }
 
+type ApiResultadoAd = { concluido_em: string; encontrados: number; criados: number; atualizados: number; inativados: number; ignorados: number };
+const toResultado = (r: ApiResultadoAd) => ({
+  concluidoEm: r.concluido_em,
+  encontrados: r.encontrados,
+  criados: r.criados,
+  atualizados: r.atualizados,
+  inativados: r.inativados,
+  ignorados: r.ignorados,
+});
+
 export const solicitantesService = {
+  situacaoAd: () =>
+    request<SituacaoAd>(
+      async () => {
+        const r = await data(
+          api.get<{ configurado: boolean; sincronizando: boolean; hora_automatica: number; ultima: ApiResultadoAd | null; ultimo_erro: { mensagem: string } | null }>('/solicitantes/ad'),
+        );
+        return {
+          configurado: r.configurado,
+          sincronizando: r.sincronizando,
+          horaAutomatica: r.hora_automatica,
+          ultima: r.ultima ? toResultado(r.ultima) : null,
+          ultimoErro: r.ultimo_erro?.mensagem ?? null,
+        };
+      },
+      () => ({ configurado: false, sincronizando: false, horaAutomatica: 2, ultima: null, ultimoErro: null }),
+    ),
+
+  sincronizarAd: () =>
+    request<SituacaoAd['ultima'] & object>(
+      async () => toResultado(await data(api.post<ApiResultadoAd>('/solicitantes/ad/sincronizar', {}, { timeout: 300_000 }))),
+      () => ({ concluidoEm: new Date().toISOString(), encontrados: 0, criados: 0, atualizados: 0, inativados: 0, ignorados: 0 }),
+    ),
+
   pagina: (f: SolicitanteFiltros) =>
     request<Paginated<Solicitante>>(
       async () => {

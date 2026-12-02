@@ -168,7 +168,7 @@ export const chamadosService = {
           criadorId: criador.id,
           criadorNome: criador.nome,
           solicitanteNome: pessoa.nome,
-          solicitante: { tipo: pessoa.tipo, email: pessoa.email, setor: pessoa.departamentoNome },
+          solicitante: { tipo: pessoa.tipo, login: pessoa.login, email: pessoa.email, setor: pessoa.departamentoNome },
           redmineNumero: null,
           podeAssumir: true,
           redmine: null,

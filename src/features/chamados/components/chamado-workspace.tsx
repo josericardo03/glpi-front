@@ -308,6 +308,7 @@ export function ChamadoWorkspace({ id }: { id: number }) {
                 <Avatar name={c.solicitanteNome} size="md" />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-brand-darker">{c.solicitanteNome}</p>
+                  {c.solicitante?.login && <p className="text-xs text-brand-muted">Login: {c.solicitante.login}</p>}
                   {c.solicitante?.email && (
                     <a href={`mailto:${c.solicitante.email}`} className="block truncate text-xs text-brand-primary hover:underline">{c.solicitante.email}</a>
                   )}
