@@ -28,7 +28,6 @@ type ApiLoginRede =
 export interface PedidoAcessoInput {
   token: string;
   email: string;
-  cargo: string;
   departamentoId: ID | null;
   motivo: string;
 }
@@ -37,14 +36,13 @@ export interface PedidoAcesso {
   id: ID;
   nome: string;
   email: string;
-  cargo: string;
   login: string | null;
   motivo: string | null;
   setor: string | null;
   pedidoEm: string;
 }
 
-export type DecisaoAcesso = { decisao: 'APROVAR'; perfil: Exclude<Papel, never> } | { decisao: 'RECUSAR'; motivo: string };
+export type DecisaoAcesso = { decisao: 'APROVAR'; perfil: Papel; cargo: string } | { decisao: 'RECUSAR'; motivo: string };
 
 export const acessoRedeService = {
   /** No modo de demonstração (mocks) não há AD. */
@@ -84,7 +82,6 @@ export const acessoRedeService = {
           api.post<{ nome: string }>('/auth/ad/pedido', {
             token_cadastro: input.token,
             email: input.email.trim(),
-            cargo: input.cargo.trim(),
             ...(input.departamentoId && { id_departamento: input.departamentoId }),
             ...(input.motivo.trim() && { motivo: input.motivo.trim() }),
           }),
@@ -95,12 +92,11 @@ export const acessoRedeService = {
   pedidos: () =>
     request<PedidoAcesso[]>(
       async () => {
-        type Api = { id: number; nome: string; email: string; cargo: string; login_ad: string | null; pedido_motivo: string | null; data_cadastro: string; departamento: { nome: string } | null };
+        type Api = { id: number; nome: string; email: string; login_ad: string | null; pedido_motivo: string | null; data_cadastro: string; departamento: { nome: string } | null };
         return (await data(api.get<Api[]>('/admin/acessos'))).map((p) => ({
           id: p.id,
           nome: p.nome,
           email: p.email,
-          cargo: p.cargo,
           login: p.login_ad,
           motivo: p.pedido_motivo,
           setor: p.departamento?.nome ?? null,

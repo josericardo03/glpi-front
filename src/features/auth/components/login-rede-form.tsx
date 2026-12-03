@@ -23,7 +23,6 @@ export function LoginRedeForm() {
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
   const [email, setEmail] = useState('');
-  const [cargo, setCargo] = useState('');
   const [setor, setSetor] = useState('');
   const [motivo, setMotivo] = useState('');
 
@@ -55,11 +54,10 @@ export function LoginRedeForm() {
     e.preventDefault();
     if (etapa.tipo !== 'cadastro') return;
     if (!isEmail(email)) return setErro('Informe um e-mail válido.');
-    if (cargo.trim().length < 2) return setErro('Informe o seu cargo.');
     setErro(null);
     setCarregando(true);
     try {
-      const r = await acessoRedeService.pedir({ token: etapa.dados.token, email, cargo, departamentoId: setor ? Number(setor) : null, motivo });
+      const r = await acessoRedeService.pedir({ token: etapa.dados.token, email, departamentoId: setor ? Number(setor) : null, motivo });
       setEtapa({ tipo: 'aguardando', nome: r.nome || etapa.dados.dados.nome });
     } catch (err) {
       setErro(getErrorMessage(err));
@@ -103,10 +101,7 @@ export function LoginRedeForm() {
           {(id) => <Input id={id} value={dados.nome} disabled />}
         </Field>
         <Field label="E-mail" required>
-          {(id) => <Input id={id} type="email" maxLength={150} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus={!email} />}
-        </Field>
-        <Field label="Cargo" required>
-          {(id) => <Input id={id} maxLength={100} value={cargo} onChange={(e) => setCargo(e.target.value)} autoFocus={!!email} />}
+          {(id) => <Input id={id} type="email" maxLength={150} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />}
         </Field>
         <Field label="Setor" hint={dados.setorAd ? `No AD: ${dados.setorAd}` : undefined}>
           {(id) => <Select id={id} placeholder="Selecione..." options={departamentos.map((d) => ({ value: String(d.id), label: `${d.sigla} · ${d.nome}` }))} value={setor} onChange={(e) => setSetor(e.target.value)} />}

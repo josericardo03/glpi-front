@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Check, UserPlus, X } from 'lucide-react';
-import { Button, Card, CardBody, CardHeader, Field, Modal, Select, Textarea } from '@/components/ui';
+import { Button, Card, CardBody, CardHeader, Field, Input, Modal, Select, Textarea } from '@/components/ui';
 import { useApiMutation } from '@/hooks/use-api-mutation';
 import { PAPEL_LABEL } from '@/lib/backend/usuario.mapper';
 import { formatDateTime } from '@/lib/format';
@@ -20,9 +20,10 @@ export function PedidosAcesso() {
   const [alvo, setAlvo] = useState<{ pedido: PedidoAcesso; decisao: 'APROVAR' | 'RECUSAR' } | null>(null);
   const [perfil, setPerfil] = useState<Papel>('CRIADOR');
   const [motivo, setMotivo] = useState('');
+  const [cargo, setCargo] = useState('');
   const decidir = useApiMutation({
     mutationFn: () =>
-      acessoRedeService.decidir(alvo!.pedido.id, alvo!.decisao === 'APROVAR' ? { decisao: 'APROVAR', perfil } : { decisao: 'RECUSAR', motivo: motivo.trim() }),
+      acessoRedeService.decidir(alvo!.pedido.id, alvo!.decisao === 'APROVAR' ? { decisao: 'APROVAR', perfil, cargo: cargo.trim() } : { decisao: 'RECUSAR', motivo: motivo.trim() }),
     invalidate: [CHAVE, cadastrosKeys.usuarios],
     successMessage: () => (alvo?.decisao === 'APROVAR' ? `Acesso de ${alvo.pedido.nome} autorizado.` : `Pedido de ${alvo?.pedido.nome} recusado.`),
     onSuccess: () => setAlvo(null),
@@ -33,6 +34,7 @@ export function PedidosAcesso() {
   const abrir = (pedido: PedidoAcesso, decisao: 'APROVAR' | 'RECUSAR') => {
     setPerfil('CRIADOR');
     setMotivo('');
+    setCargo('');
     setAlvo({ pedido, decisao });
   };
   const aprovando = alvo?.decisao === 'APROVAR';
@@ -50,7 +52,7 @@ export function PedidosAcesso() {
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-brand-darker">{p.nome}</p>
-                <p className="truncate text-xs text-brand-muted">{[p.login, p.email, p.cargo, p.setor].filter(Boolean).join(' · ')}</p>
+                <p className="truncate text-xs text-brand-muted">{[p.login, p.email, p.setor].filter(Boolean).join(' · ')}</p>
                 {p.motivo && <p className="mt-1 text-xs italic text-brand-muted">“{p.motivo}”</p>}
                 <p className="mt-0.5 text-[11px] text-brand-muted">Pedido em {formatDateTime(p.pedidoEm)}</p>
               </div>
@@ -75,7 +77,7 @@ export function PedidosAcesso() {
             <Button
               variant={aprovando ? 'primary' : 'danger'}
               loading={decidir.isPending}
-              disabled={!aprovando && motivo.trim().length < 3}
+              disabled={aprovando ? cargo.trim().length < 2 : motivo.trim().length < 3}
               onClick={() => decidir.mutate()}
             >
               {aprovando ? 'Autorizar' : 'Recusar'}
@@ -84,9 +86,14 @@ export function PedidosAcesso() {
         }
       >
         {aprovando ? (
+          <div className="space-y-4">
+          <Field label="Cargo" required>
+            {(id) => <Input id={id} maxLength={100} placeholder="Ex.: Analista Ambiental" value={cargo} onChange={(e) => setCargo(e.target.value)} autoFocus />}
+          </Field>
           <Field label="Perfil de acesso" required hint="Criador abre chamados em nome dos solicitantes. Técnico atende. Gestor acompanha e aprova.">
             {(id) => <Select id={id} options={PERFIS.map((p) => ({ value: p, label: PAPEL_LABEL[p] }))} value={perfil} onChange={(e) => setPerfil(e.target.value as Papel)} />}
           </Field>
+          </div>
         ) : (
           <Field label="Motivo" required hint="A pessoa verá este motivo ao tentar entrar.">
             {(id) => <Textarea id={id} maxLength={500} value={motivo} onChange={(e) => setMotivo(e.target.value)} />}
