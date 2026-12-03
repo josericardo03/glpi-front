@@ -11,7 +11,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   /** Chamado de origem: o problema nasce vinculado a ele, com título e descrição sugeridos. */
-  chamado?: { id: number; titulo: string; descricao: string };
+  chamado?: { id: number; titulo: string; descricao: string; resolvido?: boolean };
 }
 
 const vazio = (chamado?: Props['chamado']): ProblemaInput => ({
@@ -53,7 +53,7 @@ export function ProblemaModal({ open, onClose, chamado }: Props) {
       title="Registrar problema"
       description={
         chamado
-          ? `O problema ficará vinculado ao chamado #${chamado.id} para investigação da causa raiz.`
+          ? `O problema ficará vinculado ao chamado #${chamado.id} para investigação da causa raiz.${chamado.resolvido ? ' Como o chamado está resolvido, ele será reaberto.' : ''}`
           : 'Use para investigar a causa raiz de incidentes recorrentes ou de grande impacto.'
       }
       footer={

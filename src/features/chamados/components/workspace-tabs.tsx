@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react';
-import { BookmarkPlus, Clock, Download, FileText, History, Lock, Paperclip, Trash2, UserRound, X } from 'lucide-react';
+import { BookmarkPlus, Clock, Download, FileText, History, Lock, Paperclip, RotateCcw, Trash2, UserRound, X } from 'lucide-react';
 import { Avatar, Badge, Button, Checkbox, EmptyState, Field, FileDropzone, Input, Select, Textarea, useToast } from '@/components/ui';
 import { TextoComLinks } from '@/components/ui/texto-com-links';
 import { getErrorMessage } from '@/lib/api';
@@ -200,6 +200,11 @@ export function FollowupsTab({ chamado }: { chamado: ChamadoDetalhe }) {
           <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-4">
               {podeNotaInterna && <Checkbox label="Visível apenas internamente (Nota Técnica)" checked={interno} onChange={(e) => setInterno(e.target.checked)} className="text-brand-muted" />}
+              {chamado.status === 'RESOLVIDO' && !(podeNotaInterna && interno) && (
+                <span className="flex items-center gap-1 text-xs font-medium text-amber-700">
+                  <RotateCcw className="h-3.5 w-3.5" /> Este chamado está resolvido: comentar vai reabri-lo.
+                </span>
+              )}
               <input
                 ref={seletor}
                 type="file"

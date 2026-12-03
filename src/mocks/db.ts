@@ -191,7 +191,6 @@ export const chamados: ChamadoDetalhe[] = seedChamados.map(
       ],
       problemas: i === 0 ? [{ id: 1, titulo: 'Timeouts intermitentes no storage principal', status: 'SOB_INVESTIGACAO' }] : [],
       mudancas: [],
-      csat: status === 'CONCLUIDO' && i % 2 === 0 ? { avaliado: true, nota: 5, comentario: 'Atendimento rápido.', respondidoEm: ago(30) } : { avaliado: false },
     };
   },
 );
@@ -259,7 +258,7 @@ export const notificacoes: Notificacao[] = [
   { id: 3, tipo: 'ATUALIZACAO', titulo: 'Chamado #10248: Status Atualizado', mensagem: 'O chamado "Acesso pasta compartilhada" foi movido para EM ATENDIMENTO por Carlos Mendes.', link: '/chamados/10248', urgente: false, lida: true, criadaEm: ago(240) },
   { id: 4, tipo: 'SISTEMA', titulo: 'Manutenção Programada do Sistema', mensagem: 'O Portal ITSM passará por manutenção corretiva hoje às 22:00. O tempo estimado de indisponibilidade é de 30 minutos.', link: null, urgente: true, lida: false, criadaEm: ago(300) },
   { id: 5, tipo: 'COMENTARIO', titulo: 'Novo Comentário no Chamado #10240', mensagem: 'João Silva: "As credenciais enviadas não estão funcionando no ambiente de homologação."', link: '/chamados/10240', urgente: false, lida: false, criadaEm: ago(360) },
-  { id: 6, tipo: 'ATUALIZACAO', titulo: 'Chamado #10249 concluído', mensagem: 'O chamado "Troca de Mouse com defeito" foi encerrado com CSAT 5/5.', link: '/chamados/10249', urgente: false, lida: true, criadaEm: ago(1500) },
+  { id: 6, tipo: 'ATUALIZACAO', titulo: 'Chamado #10249 concluído', mensagem: 'O chamado "Troca de Mouse com defeito" foi encerrado.', link: '/chamados/10249', urgente: false, lida: true, criadaEm: ago(1500) },
 ];
 
 export const kbCategorias: KbCategoria[] = [

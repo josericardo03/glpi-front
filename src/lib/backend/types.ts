@@ -203,7 +203,6 @@ export interface ApiChamadoDetalhe extends ApiChamado {
   id_ativo_afetado: number | null;
   problemas: ApiVinculoItil[];
   mudancas: ApiVinculoItil[];
-  csat: { avaliado: false } | { avaliado: true; nota_satisfacao: number; comentarios: string | null; data_resposta: string };
   worklogs: {
     id: number;
     id_chamado: number;

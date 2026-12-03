@@ -61,7 +61,6 @@ import { TIPO_SOLICITANTE } from '@/features/solicitantes/solicitante-meta';
 import { useAssumir, useAtualizarStatus, useChamado, usePausar, useRetomar } from '../hooks/use-chamados';
 import { isFinalizado, MOTIVOS_PAUSA, PriorityBadge, slaState, STATUS_OPTIONS, StatusBadge, TRANSICOES } from './chamado-badges';
 import { AtribuirModal } from './atribuir-modal';
-import { CsatCard } from './csat-card';
 import { RedmineTab } from './redmine-tab';
 import { VincularAtivoModal } from './vincular-ativo-modal';
 import { AnexosTab, FollowupsTab, HistoricoTab, WorklogsTab } from './workspace-tabs';
@@ -81,6 +80,8 @@ export function ChamadoWorkspace({ id }: { id: number }) {
   const [vincularOpen, setVincularOpen] = useState(false);
   const [problemaOpen, setProblemaOpen] = useState(false);
   const [mudancaOpen, setMudancaOpen] = useState(false);
+  const [reabrirOpen, setReabrirOpen] = useState(false);
+  const [motivoReabertura, setMotivoReabertura] = useState('');
   const atualizar = useAtualizarStatus();
   const pausar = usePausar(id);
   const retomar = useRetomar(id);
@@ -115,7 +116,6 @@ export function ChamadoWorkspace({ id }: { id: number }) {
 
   const finalizado = isFinalizado(c.status);
   const dono = user?.id === c.criadorId;
-  const podeAvaliar = dono && (c.status === 'RESOLVIDO' || c.status === 'CONCLUIDO');
   /** Quem abriu confirma a solução (conclui) ou reabre o chamado resolvido. */
   const podeEncerrar = dono && c.status === 'RESOLVIDO';
   const pausado = c.status === 'PENDENTE';
@@ -129,6 +129,7 @@ export function ChamadoWorkspace({ id }: { id: number }) {
     if (status === 'PENDENTE') return setPausaOpen(true);
     if (status === 'RESOLVIDO') return setResolverOpen(true);
     if (pausado && status === 'EM_ATENDIMENTO') return retomar.mutate();
+    if (c.status === 'RESOLVIDO' && status === 'EM_ATENDIMENTO') return setReabrirOpen(true);
     atualizar.mutate({ id, input: { status } });
   };
 
@@ -242,14 +243,12 @@ export function ChamadoWorkspace({ id }: { id: number }) {
                 <Button className="w-full" icon={<CheckCircle2 className="h-4 w-4" />} loading={atualizar.isPending} onClick={() => atualizar.mutate({ id, input: { status: 'CONCLUIDO' } })}>
                   Confirmar conclusão
                 </Button>
-                <Button variant="outline" className="w-full" icon={<RotateCcw className="h-4 w-4" />} disabled={atualizar.isPending} onClick={() => atualizar.mutate({ id, input: { status: 'EM_ATENDIMENTO' } })}>
+                <Button variant="outline" className="w-full" icon={<RotateCcw className="h-4 w-4" />} disabled={atualizar.isPending} onClick={() => setReabrirOpen(true)}>
                   Reabrir chamado
                 </Button>
               </CardBody>
             </Card>
           )}
-
-          {(podeAvaliar || c.csat.avaliado) && <CsatCard chamadoId={id} csat={c.csat} podeAvaliar={podeAvaliar} />}
 
           {tecnico && (
           <Card>
@@ -456,11 +455,40 @@ export function ChamadoWorkspace({ id }: { id: number }) {
         </Field>
       </Modal>
 
+      <Modal
+        open={reabrirOpen}
+        onClose={() => setReabrirOpen(false)}
+        title="Reabrir chamado"
+        description="Conte o que continua com problema. O texto fica registrado como comentário no chamado."
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setReabrirOpen(false)}>Cancelar</Button>
+            <Button
+              loading={atualizar.isPending}
+              disabled={motivoReabertura.trim().length < 5}
+              onClick={() =>
+                atualizar.mutate(
+                  { id, input: { status: 'EM_ATENDIMENTO', motivoReabertura: motivoReabertura.trim() } },
+                  { onSuccess: () => { setReabrirOpen(false); setMotivoReabertura(''); } },
+                )
+              }
+            >
+              Reabrir
+            </Button>
+          </>
+        }
+      >
+        <Field label="O que continua com problema?" required hint="Mínimo de 5 caracteres.">
+          {(fid) => <Textarea id={fid} maxLength={2000} value={motivoReabertura} onChange={(e) => setMotivoReabertura(e.target.value)} autoFocus />}
+        </Field>
+      </Modal>
+
       {(tecnico || dono) && <SolicitarAprovacaoModal open={aprovacaoOpen} onClose={() => setAprovacaoOpen(false)} chamadoId={id} />}
       {tecnico && <VincularAtivoModal chamadoId={id} open={vincularOpen} onClose={() => setVincularOpen(false)} vinculados={itens.map((ic) => ic.id)} />}
       {gestor && (
         <>
-          <ProblemaModal open={problemaOpen} onClose={() => setProblemaOpen(false)} chamado={{ id, titulo: c.titulo, descricao: c.descricao }} />
+          <ProblemaModal open={problemaOpen} onClose={() => setProblemaOpen(false)} chamado={{ id, titulo: c.titulo, descricao: c.descricao, resolvido: c.status === 'RESOLVIDO' }} />
           <MudancaModal open={mudancaOpen} onClose={() => setMudancaOpen(false)} chamado={{ id, titulo: c.titulo }} />
         </>
       )}

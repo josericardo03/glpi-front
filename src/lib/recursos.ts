@@ -17,7 +17,7 @@ export const recursos = {
   detalhesAtivo: true,
   /** Fuso horário, cor de destaque e upload de logotipo no branding. */
   brandingAvancado: USE_MOCKS,
-  /** Pesquisa de satisfação (CSAT) e taxa de reabertura: `/pesquisas-csat` e `/relatorios/tma` já entregam os dados. */
+  /** Taxa de reabertura e eficiência por técnico (`/relatorios/tma`). */
   satisfacao: true,
   /** Edição do próprio perfil por usuários não administradores. */
   autoatendimentoPerfil: USE_MOCKS,

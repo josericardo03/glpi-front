@@ -107,9 +107,6 @@ export function toChamadoDetalhe(c: ApiChamadoDetalhe, ctx: ChamadoCtx): Chamado
     itensConfiguracao: c.ativos.map((a) => ({ id: a.id, nome: a.nome, detalhe: a.codigo_patrimonio })),
     problemas: c.problemas,
     mudancas: c.mudancas,
-    csat: c.csat.avaliado
-      ? { avaliado: true, nota: c.csat.nota_satisfacao, comentario: c.csat.comentarios, respondidoEm: c.csat.data_resposta }
-      : { avaliado: false },
     comentarios: c.comentarios_chamados
       .map((cm) => {
         const autor = cm.autor ?? ctx.usuarios.get(cm.id_autor);

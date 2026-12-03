@@ -77,13 +77,6 @@ export interface ChamadoInput {
   redmine?: string;
 }
 
-/** `POST /pesquisas-csat`: só para quem abriu o chamado, uma vez, com o chamado resolvido ou concluído. */
-export interface CsatInput {
-  chamadoId: ID;
-  nota: number;
-  comentario?: string;
-}
-
 export type MotivoPausa = 'AGUARDANDO_SOLICITANTE' | 'AGUARDANDO_TERCEIRO' | 'FORNECEDOR_EXTERNO' | 'MANUTENCAO_PROGRAMADA';
 
 export interface AtualizarStatusInput {
@@ -92,6 +85,8 @@ export interface AtualizarStatusInput {
   resolucao?: string;
   /** Obrigatório ao pendenciar. */
   motivoPausa?: MotivoPausa;
+  /** Obrigatório ao reabrir um chamado resolvido: o que continua com problema. */
+  motivoReabertura?: string;
   grupoId?: ID | null;
   tecnicoId?: ID | null;
 }
@@ -154,7 +149,6 @@ export interface VinculoItil {
   status: string;
 }
 
-export type CsatChamado = { avaliado: false } | { avaliado: true; nota: number; comentario: string | null; respondidoEm: string };
 
 export interface ChamadoDetalhe extends Chamado {
   /** Solução técnica informada ao resolver. */
@@ -166,7 +160,6 @@ export interface ChamadoDetalhe extends Chamado {
   historico: HistoricoEvento[];
   problemas: VinculoItil[];
   mudancas: VinculoItil[];
-  csat: CsatChamado;
   solicitante: { tipo: TipoSolicitante; login: string | null; email: string | null; setor: string | null } | null;
   redmine: { numero: number; url: string | null; link: string | null } | null;
 }

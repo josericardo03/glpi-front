@@ -1,4 +1,3 @@
-import { isAxiosError } from 'axios';
 import { api } from '@/lib/api';
 import { currentTenantId } from '@/lib/backend/lookups';
 import type { ApiChamado, ApiChamadoDetalhe } from '@/lib/backend/types';
@@ -14,7 +13,6 @@ import type {
   ChamadoInput,
   DestinosChamado,
   Comentario,
-  CsatInput,
   MotivoPausa,
   Paginated,
   PausaSla,
@@ -25,7 +23,7 @@ import { calcularPrioridade, categoriaAceitaTipo, politicaAplicavel } from '../u
 import { STATUS_LABEL, TRANSICOES } from '../utils/transicoes';
 import { loadCtx, toChamado, toChamadoDetalhe } from './chamado.mapper';
 
-const toResumo = ({ comentarios, worklogs, pausas, anexos, historico, problemas, mudancas, csat, solicitante, redmine, ...c }: ChamadoDetalhe): Chamado => c;
+const toResumo = ({ comentarios, worklogs, pausas, anexos, historico, problemas, mudancas, solicitante, redmine, ...c }: ChamadoDetalhe): Chamado => c;
 const find = (id: number) => {
   const c = db.chamados.find((x) => x.id === id);
   if (!c) throw new Error('Chamado não encontrado (HTTP 404).');
@@ -191,7 +189,6 @@ export const chamadosService = {
           itensConfiguracao: db.ativos.filter((a) => a.id === input.ativoAfetadoId).map((a) => ({ id: a.id, nome: a.nome, detalhe: a.codigo })),
           problemas: [],
           mudancas: [],
-          csat: { avaliado: false },
         };
         db.chamados.unshift(c);
         return toResumo(c);
@@ -240,6 +237,7 @@ export const chamadosService = {
             status_novo: input.status,
             ...(input.status === 'RESOLVIDO' && { resolucao: input.resolucao }),
             ...(input.status === 'PENDENTE' && { motivo_pausa: input.motivoPausa }),
+            ...(input.motivoReabertura?.trim() && { motivo_reabertura: input.motivoReabertura.trim() }),
           }),
         );
       },
@@ -250,6 +248,12 @@ export const chamadosService = {
           if (!TRANSICOES[c.status].includes(input.status)) throw new Error(`Transição inválida: ${c.status} → ${input.status}.`);
           if (input.status === 'RESOLVIDO' && !input.resolucao?.trim()) throw new Error('resolucao é obrigatória para RESOLVIDO.');
           if (input.status === 'PENDENTE' && !input.motivoPausa) throw new Error('motivo_pausa é obrigatório para PENDENTE.');
+          const reabrindo = c.status === 'RESOLVIDO' && input.status === 'EM_ATENDIMENTO';
+          if (reabrindo && (input.motivoReabertura?.trim().length ?? 0) < 5) throw new Error('Descreva o problema que continua para reabrir o chamado (HTTP 400).');
+          if (reabrindo) {
+            const u = db.usuarios[0]!;
+            c.comentarios.push({ id: uid(), chamadoId: id, autorId: u.id, autorNome: u.nome, autorPapel: 'Técnico', conteudo: `Chamado reaberto: ${input.motivoReabertura!.trim()}`, interno: false, criadoEm: nowIso() });
+          }
           changes.push(`Status alterado para ${STATUS_LABEL[input.status]}`);
           c.status = input.status;
           c.slaPausado = input.status === 'PENDENTE';
@@ -299,14 +303,21 @@ export const chamadosService = {
       },
     ),
 
+  /** `reaberto`: comentário público num chamado resolvido reabre o chamado. */
   comentar: (id: number, body: { conteudo: string; interno: boolean }) =>
-    request<{ id: number }>(
-      () => data(api.post<{ id: number }>(`/chamados/${id}/comentarios`, { mensagem: body.conteudo, tipo_visibilidade: body.interno ? 'INTERNO' : 'PUBLICO' })),
+    request<{ id: number; reaberto: boolean }>(
+      async () => {
+        const r = await data(api.post<{ id: number; reaberto?: boolean }>(`/chamados/${id}/comentarios`, { mensagem: body.conteudo, tipo_visibilidade: body.interno ? 'INTERNO' : 'PUBLICO' }));
+        return { id: r.id, reaberto: r.reaberto === true };
+      },
       () => {
         const u = db.usuarios[0]!;
+        const c = find(id);
         const cm: Comentario = { id: uid(), chamadoId: id, autorId: u.id, autorNome: u.nome, autorPapel: 'Técnico', ...body, criadoEm: nowIso() };
-        find(id).comentarios.push(cm);
-        return cm;
+        c.comentarios.push(cm);
+        const reaberto = c.status === 'RESOLVIDO' && !body.interno;
+        if (reaberto) c.status = 'EM_ATENDIMENTO';
+        return { id: cm.id, reaberto };
       },
     ),
 
@@ -354,26 +365,6 @@ export const chamadosService = {
       },
     ),
 
-  /** Retorna `false` quando o chamado já havia sido avaliado (HTTP 409). */
-  avaliar: ({ chamadoId, nota, comentario }: CsatInput) =>
-    request<boolean>(
-      async () => {
-        try {
-          await api.post('/pesquisas-csat', { id_chamado: chamadoId, nota_satisfacao: nota, ...(comentario?.trim() && { comentarios: comentario.trim() }) });
-          return true;
-        } catch (err) {
-          if (isAxiosError(err) && err.response?.status === 409) return false;
-          throw err;
-        }
-      },
-      () => {
-        const c = find(chamadoId);
-        if (c.status !== 'RESOLVIDO' && c.status !== 'CONCLUIDO') throw new Error('Só é possível avaliar chamados resolvidos ou concluídos (HTTP 422).');
-        if (c.csat.avaliado) return false;
-        c.csat = { avaliado: true, nota, comentario: comentario?.trim() || null, respondidoEm: nowIso() };
-        return true;
-      },
-    ),
 
   registrarWorklog: (id: number, body: { descricao: string; minutos: number }) =>
     request<unknown>(

@@ -5,7 +5,7 @@ import { useToast } from '@/components/ui/toast';
 import { useApiMutation } from '@/hooks/use-api-mutation';
 import { getErrorMessage, HTTP_MESSAGES, httpStatus } from '@/lib/api';
 import { plural } from '@/lib/format';
-import type { AtualizarStatusInput, ChamadoFiltros, ChamadoInput, CsatInput, MotivoPausa, StatusChamado } from '@/types';
+import type { AtualizarStatusInput, ChamadoFiltros, ChamadoInput, MotivoPausa, StatusChamado } from '@/types';
 import { chamadosService } from '../services/chamados.service';
 import { STATUS_ABERTOS, STATUS_FINALIZADOS } from '../utils/transicoes';
 
@@ -150,12 +150,14 @@ export function useComentarComAnexos(id: number) {
     mutationFn: async ({ conteudo, interno, arquivos }: { conteudo: string; interno: boolean; arquivos: File[] }) => {
       const comentario = await chamadosService.comentar(id, { conteudo, interno });
       const envios = await Promise.allSettled(arquivos.map((f) => chamadosService.uploadAnexo(id, f, comentario.id)));
-      return { falhas: arquivos.filter((_, i) => envios[i]!.status === 'rejected').map((f) => f.name) };
+      return { falhas: arquivos.filter((_, i) => envios[i]!.status === 'rejected').map((f) => f.name), reaberto: comentario.reaberto };
     },
-    onSuccess: async ({ falhas }) => {
+    onSuccess: async ({ falhas, reaberto }) => {
       await qc.invalidateQueries({ queryKey: chamadosKeys.detail(id) });
-      if (falhas.length) toast.info(`Comentário enviado, mas ${plural(falhas.length, 'arquivo não foi enviado', 'arquivos não foram enviados')}: ${falhas.join(', ')}. Anexe pela aba Anexos.`);
-      else toast.success('Comentário enviado.');
+      if (reaberto) await Promise.all(DERIVADOS.map((queryKey) => qc.invalidateQueries({ queryKey })));
+      const enviado = reaberto ? 'Comentário enviado e chamado reaberto' : 'Comentário enviado';
+      if (falhas.length) toast.info(`${enviado}, mas ${plural(falhas.length, 'arquivo não foi enviado', 'arquivos não foram enviados')}: ${falhas.join(', ')}. Anexe pela aba Anexos.`);
+      else toast.success(`${enviado}.`);
     },
     onError: (err) => toast.error(getErrorMessage(err)),
   });
@@ -199,14 +201,6 @@ export function useVincularAtivo(id: number, onSuccess?: () => void) {
     invalidate: [chamadosKeys.detail(id)],
     successMessage: (_, ativo) => `${ativo.nome} vinculado ao chamado #${id}.`,
     onSuccess,
-  });
-}
-
-export function useAvaliarChamado(id: number) {
-  return useApiMutation({
-    mutationFn: (input: Omit<CsatInput, 'chamadoId'>) => chamadosService.avaliar({ ...input, chamadoId: id }),
-    invalidate: [chamadosKeys.detail(id), ['relatorios'], ['dashboard']],
-    successMessage: (nova) => (nova ? 'Obrigado pela sua avaliação!' : 'Este chamado já havia sido avaliado.'),
   });
 }
 

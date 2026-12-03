@@ -23,7 +23,12 @@ export const useMudanca = (id: number | null) =>
   useQuery({ queryKey: itilKeys.mudanca(id ?? 0), queryFn: () => mudancasService.get(id!), enabled: id !== null });
 
 export const useCriarProblema = (onSuccess?: () => void) =>
-  useApiMutation({ mutationFn: (p: ProblemaInput) => problemasService.create(p), invalidate: [itilKeys.problemas, CHAMADOS], successMessage: 'Problema registrado.', onSuccess });
+  useApiMutation({
+    mutationFn: (p: ProblemaInput) => problemasService.create(p),
+    invalidate: [itilKeys.problemas, CHAMADOS],
+    successMessage: (r) => ((r as { chamado_reaberto?: boolean } | null)?.chamado_reaberto ? 'Problema registrado e chamado reaberto.' : 'Problema registrado.'),
+    onSuccess,
+  });
 
 export const useAtualizarProblema = (id: number, onSuccess?: () => void) =>
   useApiMutation({

@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { Download, FileDown, Star, Ticket } from 'lucide-react';
+import { Download, FileDown, Ticket } from 'lucide-react';
 import {
-  Avatar,
   Badge,
   Button,
   Card,
@@ -107,7 +106,7 @@ export function RelatoriosView() {
       {tma.isError ? (
         <ErrorState message={getErrorMessage(tma.error)} onRetry={tma.refetch} />
       ) : (
-        <div className={cn('grid grid-cols-2 gap-4', recursos.satisfacao ? 'xl:grid-cols-4' : 'xl:grid-cols-3')}>
+        <div className={cn('grid grid-cols-2 gap-4', 'xl:grid-cols-3')}>
           <StatCard
             label="Total de Chamados Fechados"
             value={t && formatNumber(t.totalFechados)}
@@ -132,22 +131,6 @@ export function RelatoriosView() {
             trendLabel="vs período anterior"
             loading={resumo.isLoading}
           />
-          {recursos.satisfacao && (
-            <StatCard
-              label="Satisfação (CSAT)"
-              value={t && (t.csat === null ? '—' : `${t.csat}/5.0`)}
-              loading={tma.isLoading}
-              footer={
-                t?.csat != null && (
-                  <span className="flex gap-0.5 text-status-pendente" aria-label={`${t.csat} de 5 estrelas`}>
-                    {Array.from({ length: 5 }, (_, i) => (
-                      <Star key={i} aria-hidden className={cn('h-4 w-4', i < Math.round(t.csat!) && 'fill-current')} />
-                    ))}
-                  </span>
-                )
-              }
-            />
-          )}
         </div>
       )}
 
@@ -172,7 +155,7 @@ export function RelatoriosView() {
 
       {!tma.isError && (
         <>
-          <div className={cn('mt-6 grid gap-6', recursos.satisfacao && 'xl:grid-cols-[1fr_360px]')}>
+          <div className="mt-6">
             <Card>
               <CardHeader title="Volume de Encerramentos por Técnico" description="Chamados resolvidos no período por técnico atribuído" />
               <CardBody>
@@ -184,32 +167,6 @@ export function RelatoriosView() {
                   ))}
               </CardBody>
             </Card>
-            {recursos.satisfacao && (
-              <Card>
-                <CardHeader title="Satisfação do Cliente" description="Média CSAT por atendimento fechado" />
-                <CardBody className="space-y-2">
-                  {t?.analistas
-                    .filter((a) => a.csat !== null)
-                    .sort((a, b) => b.csat! - a.csat!)
-                    .slice(0, 4)
-                    .map((a, i) => (
-                      <div key={a.id} className={cn('flex items-center gap-3 rounded-md p-3', i === 0 && 'bg-blue-50')}>
-                        <Avatar name={a.nome} size="md" />
-                        <div className="flex-1">
-                          <p className="text-sm font-semibold text-brand-darker">{a.nome}</p>
-                          <p className="text-xs text-brand-muted">{a.departamento}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="flex items-center gap-1 font-bold text-brand-darker">
-                            <Star aria-hidden className="h-4 w-4 fill-status-pendente text-status-pendente" /> {a.csat}
-                          </p>
-                          <p className="text-[11px] text-brand-muted">{a.avaliacoes} avaliações</p>
-                        </div>
-                      </div>
-                    ))}
-                </CardBody>
-              </Card>
-            )}
           </div>
 
           <Card className="mt-6 overflow-hidden">
