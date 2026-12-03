@@ -149,25 +149,6 @@ export interface ApiDashboardResumo {
   ultimos_chamados: ApiChamado[];
 }
 
-export interface ApiRelatorioTma {
-  total_fechados: number;
-  variacao_pct: number | null;
-  tma_min: number | null;
-  tma_variacao_pct: number | null;
-  csat: number | null;
-  analistas: {
-    id: number;
-    nome: string;
-    departamento: string | null;
-    fechados: number;
-    tma_min: number | null;
-    reaberturas_pct: number | null;
-    sla_pct: number | null;
-    csat: number | null;
-    avaliacoes: number | null;
-  }[];
-}
-
 export interface ApiComentario {
   id: number;
   id_chamado: number;

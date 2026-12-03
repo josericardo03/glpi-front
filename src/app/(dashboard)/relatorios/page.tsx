@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
-import { RelatoriosView } from '@/features/dashboard/components/relatorios-view';
+import { RelatorioView } from '@/features/relatorios/components/relatorio-view';
 
-export const metadata: Metadata = { title: 'Relatórios & TMA' };
+export const metadata: Metadata = { title: 'Relatórios' };
 
 export default function RelatoriosPage() {
-  return <RelatoriosView />;
+  return <RelatorioView />;
 }

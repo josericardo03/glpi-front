@@ -41,10 +41,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       <BrandingApplier />
-      <Sidebar open={menuOpen} onClose={closeMenu} />
-      <div className="lg:pl-64">
-        <Topbar onMenu={openMenu} />
-        <main className="mx-auto max-w-[1440px] p-4 md:p-6 lg:p-8">
+      <div className="print:hidden">
+        <Sidebar open={menuOpen} onClose={closeMenu} />
+      </div>
+      <div className="lg:pl-64 print:pl-0">
+        <div className="print:hidden">
+          <Topbar onMenu={openMenu} />
+        </div>
+        <main className="mx-auto max-w-[1440px] p-4 md:p-6 lg:p-8 print:max-w-none print:p-0">
           {permitido ? (
             children
           ) : (

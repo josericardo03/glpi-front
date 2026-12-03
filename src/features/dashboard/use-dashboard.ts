@@ -12,7 +12,4 @@ export const useDashboardResumo = (periodo: Periodo = '30d') =>
     placeholderData: keepPreviousData,
   });
 
-export const useRelatorioTma = (periodo: Periodo) =>
-  useQuery({ queryKey: ['relatorios', 'tma', periodo], queryFn: () => dashboardService.tma(periodo), placeholderData: keepPreviousData });
-
 export const useTenant = () => useQuery({ queryKey: ['tenant', 'current'], queryFn: authService.currentTenant, staleTime: Infinity });

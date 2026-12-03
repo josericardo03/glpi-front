@@ -29,26 +29,6 @@ export interface DashboardResumo {
   infraestrutura: { servico: string; up: boolean }[];
 }
 
-export interface RelatorioTma {
-  totalFechados: number;
-  variacaoPct: number | null;
-  tmaMin: number | null;
-  tmaVariacaoPct: number | null;
-  csat: number | null;
-  analistas: {
-    id: number;
-    nome: string;
-    departamento: string;
-    fechados: number;
-    tmaMin: number | null;
-    reaberturasPct: number | null;
-    slaPct: number | null;
-    eficienciaPct: number | null;
-    csat: number | null;
-    avaliacoes: number | null;
-  }[];
-}
-
 export interface Tenant {
   id: number;
   nome: string;
