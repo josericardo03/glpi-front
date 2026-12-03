@@ -4,11 +4,14 @@ import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Lock, LogIn, Mail, ShieldCheck } from 'lucide-react';
-import { Button, Callout, Field, Input, Select } from '@/components/ui';
+import { useQuery } from '@tanstack/react-query';
+import { Button, Callout, Field, Input, Select, Tabs } from '@/components/ui';
 import { getErrorMessage } from '@/lib/api';
 import { isEmail } from '@/lib/validation';
 import { safeRedirect, useAuth } from '../auth-provider';
+import { acessoRedeService, loginRedeDisponivel } from '../services/acesso-rede.service';
 import { ClienteObrigatorioError, MfaObrigatorioError, type ClienteDoLogin } from '../services/auth.service';
+import { LoginRedeForm } from './login-rede-form';
 
 export function LoginForm() {
   const { login } = useAuth();
@@ -22,6 +25,8 @@ export function LoginForm() {
   const [idCliente, setIdCliente] = useState('');
   const [pedirCodigo, setPedirCodigo] = useState(false);
   const [codigoMfa, setCodigoMfa] = useState('');
+  const { data: redeHabilitada } = useQuery({ queryKey: ['auth', 'ad'], queryFn: acessoRedeService.habilitado, enabled: loginRedeDisponivel, staleTime: Infinity, retry: false });
+  const [modo, setModo] = useState<'email' | 'rede'>('email');
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -63,7 +68,32 @@ export function LoginForm() {
     }
   }
 
+  const abas = redeHabilitada ? (
+    <Tabs
+      variant="pills"
+      className="mb-5 w-full"
+      aria-label="Forma de entrar"
+      value={modo}
+      onChange={setModo}
+      items={[
+        { value: 'email', label: 'E-mail e senha' },
+        { value: 'rede', label: 'Conta da rede' },
+      ]}
+    />
+  ) : null;
+
+  if (redeHabilitada && modo === 'rede') {
+    return (
+      <>
+        {abas}
+        <LoginRedeForm />
+      </>
+    );
+  }
+
   return (
+    <>
+    {abas}
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {error && (
         <Callout tone="danger" role="alert">
@@ -145,5 +175,6 @@ export function LoginForm() {
         </Link>
       </p>
     </form>
+    </>
   );
 }

@@ -1,7 +1,7 @@
 import type { ID } from './common';
 
 export type Papel = 'ADMIN' | 'GESTOR' | 'TECNICO' | 'CRIADOR';
-export type StatusUsuario = 'ATIVO' | 'DESATIVADO' | 'PENDENTE_CONFIRMACAO';
+export type StatusUsuario = 'ATIVO' | 'DESATIVADO' | 'PENDENTE_CONFIRMACAO' | 'RECUSADO';
 
 /** Tabela `usuarios` */
 export interface Usuario {
@@ -17,6 +17,10 @@ export interface Usuario {
   avatarUrl?: string | null;
   ultimoAcesso?: string | null;
   criadoEm?: string | null;
+  /** `AD`: entra com a conta da rede, sem senha no GLPI. */
+  origem?: 'LOCAL' | 'AD';
+  /** Login da rede, para quem entra pelo AD. */
+  loginAd?: string | null;
   /** Verificação em duas etapas ativa (vem de /auth/me). */
   mfaAtivo?: boolean;
 }

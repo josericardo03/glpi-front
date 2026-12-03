@@ -30,6 +30,7 @@ import { formatNumber } from '@/lib/format';
 import { isEmail, semErros, senhaInvalida, textoInvalido } from '@/lib/validation';
 import type { Papel, StatusUsuario, Usuario, UsuarioInput } from '@/types';
 import { usuariosService, type UsuarioFiltros } from '../cadastros.service';
+import { PedidosAcesso } from './pedidos-acesso';
 import { useCreateUsuario, useDepartamentoOptions, useUpdateUsuario, useUsuariosContagens, useUsuariosPagina } from '../use-cadastros';
 
 const PAPEL_TONE: Record<Papel, BadgeTone> = { ADMIN: 'dark', GESTOR: 'pendente', TECNICO: 'primary', CRIADOR: 'neutral' };
@@ -37,7 +38,8 @@ const PAPEIS = (Object.keys(PAPEL_TONE) as Papel[]).map((p) => ({ value: p, labe
 const STATUS_USUARIO: Record<StatusUsuario, { label: string; tone: BadgeTone }> = {
   ATIVO: { label: 'Ativo', tone: 'success' },
   DESATIVADO: { label: 'Desativado', tone: 'neutral' },
-  PENDENTE_CONFIRMACAO: { label: 'Pendente', tone: 'pendente' },
+  PENDENTE_CONFIRMACAO: { label: 'Aguardando autorização', tone: 'pendente' },
+  RECUSADO: { label: 'Recusado', tone: 'danger' },
 };
 const STATUS_OPTIONS = (Object.keys(STATUS_USUARIO) as StatusUsuario[]).map((s) => ({ value: s, label: STATUS_USUARIO[s].label }));
 const EMPTY: UsuarioInput = { nome: '', email: '', cargo: '', departamentoId: null, papeis: ['CRIADOR'], status: 'ATIVO', senha: '' };
@@ -106,7 +108,7 @@ export function UsuariosView() {
 
   const columns = useMemo<Column<Usuario>[]>(
     () => [
-      { key: 'usuario', header: 'Usuário', cell: (u) => <UserCell name={u.nome} subtitle={u.email} src={u.avatarUrl} /> },
+      { key: 'usuario', header: 'Usuário', cell: (u) => <UserCell name={u.nome} subtitle={u.origem === 'AD' ? `${u.email} · rede: ${u.loginAd ?? '—'}` : u.email} src={u.avatarUrl} /> },
       { key: 'dep', header: 'Departamento', cell: (u) => u.departamentoNome ?? '—' },
       { key: 'cargo', header: 'Cargo', cell: (u) => <span className="text-sm">{u.cargo || '—'}</span> },
       {
@@ -171,6 +173,8 @@ export function UsuariosView() {
           ) : undefined
         }
       />
+
+      {podeGerir && <PedidosAcesso />}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard label="Usuários (filtro atual)" value={contagens && formatNumber(contagens.total)} icon={<Users className="h-5 w-5" />} tone="dark" loading={isLoading} />
@@ -252,6 +256,9 @@ export function UsuariosView() {
           >
             {(id) => <Select id={id} options={PAPEIS} value={form.papeis[0]} disabled={editandoASiMesmo} onChange={(e) => setForm({ ...form, papeis: [e.target.value as Papel] })} />}
           </Field>
+          {editing !== 'new' && editing?.origem === 'AD' ? (
+            <p className="text-xs text-brand-muted sm:col-span-2">Entra com a conta da rede{editing.loginAd ? ` (${editing.loginAd})` : ''}: a senha é a do Windows e não é definida aqui.</p>
+          ) : (
           <Field
             label={novo ? 'Senha inicial' : 'Nova senha'}
             required={novo}
@@ -261,6 +268,7 @@ export function UsuariosView() {
           >
             {(id) => <Input id={id} type="password" autoComplete="new-password" value={form.senha} onChange={(e) => setForm({ ...form, senha: e.target.value })} />}
           </Field>
+          )}
         </form>
       </Modal>
     </>

@@ -40,6 +40,8 @@ export interface ApiUsuario {
   avatar_url: string | null;
   data_cadastro: string;
   ultimo_login: string | null;
+  origem?: 'LOCAL' | 'AD';
+  login_ad?: string | null;
 }
 
 export interface ApiDepartamento {

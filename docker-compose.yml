@@ -34,6 +34,9 @@ services:
       LDAP_SENHA: ${LDAP_SENHA:-}
       LDAP_ID_CLIENTE: ${LDAP_ID_CLIENTE:-}
       LDAP_HORA: ${LDAP_HORA:-2}
+      # Login com a conta da rede: ligado quando LDAP_URL e LDAP_BASE_DN existem (LDAP_LOGIN=false desliga).
+      LDAP_LOGIN: ${LDAP_LOGIN:-}
+      LDAP_FORMATO_LOGIN: ${LDAP_FORMATO_LOGIN:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-}
       INTEGRACOES_SECRET: ${INTEGRACOES_SECRET:-}
       METRICS_TOKEN: ${METRICS_TOKEN:-}

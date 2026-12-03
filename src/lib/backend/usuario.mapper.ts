@@ -28,6 +28,8 @@ export function toUsuario(u: ApiUsuario | Pick<ApiUsuario, 'id' | 'nome' | 'perf
     avatarUrl: c.avatar_url ?? null,
     ultimoAcesso: c.ultimo_login ?? null,
     criadoEm: c.data_cadastro ?? null,
+    origem: c.origem ?? 'LOCAL',
+    loginAd: c.login_ad ?? null,
   };
 }
 

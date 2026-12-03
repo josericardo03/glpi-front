@@ -14,6 +14,8 @@ interface AuthContextValue {
   user: Usuario | null;
   status: Status;
   login: (input: LoginInput) => Promise<void>;
+  /** Abre a sessão com um token já obtido (ex.: login com a conta da rede). */
+  entrarComToken: (token: string) => Promise<void>;
   logout: () => void;
   hasRole: (...roles: Papel[]) => boolean;
   updateUser: (user: Usuario) => void;
@@ -83,9 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [encerrarSessao]);
 
-  const login = useCallback(
-    async (input: LoginInput) => {
-      const token = await authService.login(input);
+  const entrarComToken = useCallback(
+    async (token: string) => {
       setAccessToken(token);
       queryClient.clear();
       try {
@@ -98,6 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [queryClient],
   );
+
+  const login = useCallback(async (input: LoginInput) => entrarComToken(await authService.login(input)), [entrarComToken]);
 
   const logout = useCallback(() => {
     void authService.logout();
@@ -118,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
-  const value = useMemo(() => ({ user, status, login, logout, hasRole, updateUser: setUser }), [user, status, login, logout, hasRole]);
+  const value = useMemo(() => ({ user, status, login, entrarComToken, logout, hasRole, updateUser: setUser }), [user, status, login, entrarComToken, logout, hasRole]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

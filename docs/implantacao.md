@@ -71,6 +71,11 @@ LDAP_SENHA=...
 
 A sincronização roda todo dia a partir das 2h (`LDAP_HORA`) e pelo botão **Sincronizar com o AD** na aba
 Solicitantes (administrador). Ignora contas desativadas, logins terminados em `admin` e a pasta "Conta de Servicos".
+Com `LDAP_URL` e `LDAP_BASE_DN` preenchidos, a tela de login ganha a aba **Conta da rede**: a pessoa entra com o
+login e a senha do Windows; no primeiro acesso pede acesso, e um administrador autoriza em **Usuários**
+(escolhendo o perfil). Para desligar só essa aba: `LDAP_LOGIN=false`. Se o AD não aceitar `login@sema.mt.gov.br`,
+defina `LDAP_FORMATO_LOGIN='SEMA\{login}'`.
+
 Teste antes se a VM alcança o AD: `timeout 5 bash -c "</dev/tcp/matrinxa1.sema.mt.gov.br/389" && echo ok`.
 
 ## Backup
