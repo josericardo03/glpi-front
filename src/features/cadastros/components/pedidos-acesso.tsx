@@ -23,7 +23,7 @@ export function PedidosAcesso() {
   const [cargo, setCargo] = useState('');
   const decidir = useApiMutation({
     mutationFn: () =>
-      acessoRedeService.decidir(alvo!.pedido.id, alvo!.decisao === 'APROVAR' ? { decisao: 'APROVAR', perfil, cargo: cargo.trim() } : { decisao: 'RECUSAR', motivo: motivo.trim() }),
+      acessoRedeService.decidir(alvo!.pedido.id, alvo!.decisao === 'APROVAR' ? { decisao: 'APROVAR', perfil, ...(cargo.trim() && { cargo: cargo.trim() }) } : { decisao: 'RECUSAR', motivo: motivo.trim() }),
     invalidate: [CHAVE, cadastrosKeys.usuarios],
     successMessage: () => (alvo?.decisao === 'APROVAR' ? `Acesso de ${alvo.pedido.nome} autorizado.` : `Pedido de ${alvo?.pedido.nome} recusado.`),
     onSuccess: () => setAlvo(null),
@@ -34,7 +34,7 @@ export function PedidosAcesso() {
   const abrir = (pedido: PedidoAcesso, decisao: 'APROVAR' | 'RECUSAR') => {
     setPerfil('CRIADOR');
     setMotivo('');
-    setCargo('');
+    setCargo(pedido.cargo);
     setAlvo({ pedido, decisao });
   };
   const aprovando = alvo?.decisao === 'APROVAR';
@@ -52,7 +52,7 @@ export function PedidosAcesso() {
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-brand-darker">{p.nome}</p>
-                <p className="truncate text-xs text-brand-muted">{[p.login, p.email, p.setor].filter(Boolean).join(' · ')}</p>
+                <p className="truncate text-xs text-brand-muted">{[p.login, p.cargo, p.email, p.setor].filter(Boolean).join(' · ')}</p>
                 {p.motivo && <p className="mt-1 text-xs italic text-brand-muted">“{p.motivo}”</p>}
                 <p className="mt-0.5 text-[11px] text-brand-muted">Pedido em {formatDateTime(p.pedidoEm)}</p>
               </div>
@@ -87,7 +87,7 @@ export function PedidosAcesso() {
       >
         {aprovando ? (
           <div className="space-y-4">
-          <Field label="Cargo" required>
+          <Field label="Cargo" required hint="Informado pela pessoa. Corrija se precisar.">
             {(id) => <Input id={id} maxLength={100} placeholder="Ex.: Analista Ambiental" value={cargo} onChange={(e) => setCargo(e.target.value)} autoFocus />}
           </Field>
           <Field label="Perfil de acesso" required hint="Criador abre chamados em nome dos solicitantes. Técnico atende. Gestor acompanha e aprova.">
