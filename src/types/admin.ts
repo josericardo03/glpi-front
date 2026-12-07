@@ -119,6 +119,8 @@ export interface IntegracaoInput {
   usuario?: string;
   senha?: string;
   remetente?: string;
+  /** SMTP interno antigo: aceita TLS 1.0 e certificado vencido ou próprio. */
+  tlsAntigo?: boolean;
   /** Webhook */
   url?: string;
   segredo?: string;

@@ -303,6 +303,7 @@ function configuracoesDe(i: IntegracaoInput): Record<string, unknown> {
         host: i.host.trim(),
         port: i.porta,
         secure: i.porta === 465,
+        tls_antigo: !!i.tlsAntigo,
         ...(preenchido(i.usuario) && { user: preenchido(i.usuario) }),
         ...(preenchido(i.senha) && { password: i.senha }),
         ...(preenchido(i.remetente) && { from: preenchido(i.remetente) }),

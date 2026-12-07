@@ -66,6 +66,7 @@ function paraFormulario(i: Integracao): IntegracaoInput {
     porta: Number(c.port ?? TIPOS[i.tipo]?.porta ?? 0),
     usuario: typeof c.user === 'string' ? c.user : '',
     remetente: typeof c.from === 'string' ? c.from : '',
+    tlsAntigo: c.tls_antigo === true || c.tls_antigo === 'true',
     url: typeof c.url === 'string' ? c.url : '',
     eventos: Array.isArray(c.eventos) ? c.eventos.map(String) : [],
     idCategoria: Number(c.id_categoria) || undefined,
@@ -298,6 +299,10 @@ export function IntegracoesView() {
               <Field label="Remetente" hint='Ex.: "Service Desk <suporte@empresa.com.br>"' className="sm:col-span-2">
                 {(id) => <Input id={id} value={form.remetente ?? ''} onChange={(e) => setForm({ ...form, remetente: e.target.value })} />}
               </Field>
+              <div className="sm:col-span-2">
+                <Checkbox label="Servidor interno antigo (aceitar TLS 1.0 e certificado vencido)" checked={!!form.tlsAntigo} onChange={(e) => setForm({ ...form, tlsAntigo: e.target.checked })} />
+                <p className="mt-1 text-xs text-brand-muted">Só para o servidor de e-mail da própria rede. A conexão segue criptografada, mas o portal não confere se o servidor é mesmo quem diz ser.</p>
+              </div>
               <p className="text-xs text-brand-muted sm:col-span-2">Só pode haver um SMTP ativo. A porta 465 usa TLS direto; nas demais, o STARTTLS é negociado se o servidor oferecer.</p>
             </>
           )}
